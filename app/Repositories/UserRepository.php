@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Core\Database;
+use PDO;
+
+final class UserRepository
+{
+    private PDO $db;
+
+    public function __construct()
+    {
+        $this->db = Database::connection();
+    }
+
+    public function findByEmail(string $email): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute(['email' => $email]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public function create(array $data): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO users (nom, prenom, email, password, role, statut)
+             VALUES (:nom, :prenom, :email, :password, :role, :statut)'
+        );
+        $stmt->execute([
+            'nom'      => $data['nom'],
+            'prenom'   => $data['prenom'],
+            'email'    => strtolower($data['email']),
+            'password' => $data['password'],
+            'role'     => $data['role'] ?? 'utilisateur',
+            'statut'   => $data['statut'] ?? 'actif',
+        ]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function updatePassword(int $id, string $hash): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE users SET password = :password, updated_at = datetime('now') WHERE id = :id"
+        );
+        $stmt->execute(['password' => $hash, 'id' => $id]);
+    }
+}

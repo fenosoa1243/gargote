@@ -1,1 +1,8 @@
-vendor/
+/vendor/
+.env
+/database/*.sqlite
+/database/*.sqlite-*
+/storage/logs/*
+!/storage/logs/.gitkeep
+.idea/
+.vscode/

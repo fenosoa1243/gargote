@@ -1,0 +1,21 @@
+<?php
+
+use App\Core\Env;
+
+return [
+    'name'  => Env::get('APP_NAME', 'Gargote'),
+    'env'   => Env::get('APP_ENV', 'production'),
+    'debug' => Env::get('APP_DEBUG', 'false') === 'true',
+    'url'   => rtrim(Env::get('APP_URL', 'http://localhost:8000'), '/'),
+
+    'session' => [
+        'lifetime' => (int) Env::get('SESSION_LIFETIME', '120'), // minutes d'inactivité
+    ],
+
+    'security' => [
+        'max_login_attempts' => (int) Env::get('MAX_LOGIN_ATTEMPTS', '5'),
+        'lockout_minutes'    => (int) Env::get('LOCKOUT_MINUTES', '15'),
+        'reset_token_ttl'    => (int) Env::get('RESET_TOKEN_TTL', '60'), // minutes
+        'min_password_length' => 8,
+    ],
+];
