@@ -37,7 +37,7 @@ final class AuthController extends Controller
             Response::redirect('/login');
         }
 
-        Response::redirect('/dashboard');
+        Response::redirect('/accueil');
     }
 
     // --- Inscription -------------------------------------------------------
@@ -67,7 +67,7 @@ final class AuthController extends Controller
 
     public function logout(): void
     {
-        $this->verifyCsrf('/dashboard');
+        $this->verifyCsrf('/accueil');
         $this->auth->logout();
 
         Session::start(); // nouvelle session propre pour le message

@@ -8,15 +8,24 @@
 </head>
 <body>
 <header class="topbar">
-    <a class="topbar-brand" href="/dashboard">🍲 Gargote</a>
+    <a class="topbar-brand" href="/accueil">🍲 Gargote</a>
     <div class="topbar-user">
-        <span><?= e($user['prenom'] . ' ' . $user['nom']) ?> <span class="badge"><?= e($user['role']) ?></span></span>
+        <span><?= e($user['prenom'] . ' ' . $user['nom']) ?>
+            <span class="badge"><?= e(role_label($user['role'])) ?></span></span>
         <form method="post" action="/logout">
             <?= csrf_field() ?>
             <button type="submit" class="btn btn-outline btn-sm">Déconnexion</button>
         </form>
     </div>
 </header>
+
+<nav class="nav" aria-label="Navigation principale">
+    <?php foreach (menu_items() as $item): ?>
+        <a href="<?= e($item['url']) ?>" class="<?= nav_active($item['url']) ? 'active' : '' ?>">
+            <?= e($item['icon']) ?> <?= e($item['label']) ?>
+        </a>
+    <?php endforeach; ?>
+</nav>
 
 <main class="container">
     <?php foreach (['success', 'error', 'info'] as $type): ?>

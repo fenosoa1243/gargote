@@ -10,7 +10,7 @@ final class GuestMiddleware
     public function before(array $params): void
     {
         if ((new AuthService())->currentUser() !== null) {
-            Response::redirect('/dashboard');
+            Response::redirect('/accueil');
         }
     }
 }

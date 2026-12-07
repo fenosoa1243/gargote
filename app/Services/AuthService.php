@@ -18,6 +18,10 @@ final class AuthService
     private LoginAttemptRepository $attempts;
     private PasswordResetRepository $resets;
 
+    // Cache de la requête : évite de relire la base à chaque contrôle d'accès
+    private static bool $resolved = false;
+    private static ?array $current = null;
+
     public function __construct()
     {
         $this->users    = new UserRepository();
@@ -96,29 +100,39 @@ final class AuthService
         Session::regenerate();   // contre la fixation de session
         Csrf::reset();
         Session::set('user_id', $userId);
+        self::$resolved = false; // le cache sera recalculé
     }
 
     public function logout(): void
     {
         Session::destroy();
+        self::$resolved = false;
+        self::$current  = null;
     }
 
-    /** Utilisateur connecté, relu en base à chaque requête (état du compte vérifié). */
+    /** Utilisateur connecté, relu en base (rôle et statut vérifiés à chaque requête). */
     public function currentUser(): ?array
     {
+        if (self::$resolved) {
+            return self::$current;
+        }
+
         $id = Session::get('user_id');
         if (!$id) {
-            return null;
+            self::$resolved = true;
+            return self::$current = null;
         }
 
         $user = $this->users->findById((int) $id);
         if ($user === null || $user['statut'] !== 'actif') {
             $this->logout();
-            return null;
+            self::$resolved = true;
+            return self::$current = null;
         }
 
         unset($user['password']);
-        return $user;
+        self::$resolved = true;
+        return self::$current = $user;
     }
 
     /**

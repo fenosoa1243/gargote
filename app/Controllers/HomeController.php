@@ -2,21 +2,19 @@
 
 namespace App\Controllers;
 
+use App\Core\Gate;
 use App\Core\Response;
 use App\Core\View;
-use App\Services\AuthService;
 
 final class HomeController extends Controller
 {
     public function index(): void
     {
-        $auth = new AuthService();
-        Response::redirect($auth->currentUser() ? '/dashboard' : '/login');
+        Response::redirect(Gate::user() ? '/accueil' : '/login');
     }
 
-    public function dashboard(): void
+    public function accueil(): void
     {
-        $user = (new AuthService())->currentUser();
-        View::render('dashboard', ['title' => 'Tableau de bord', 'user' => $user], 'layouts/app');
+        View::render('accueil', ['title' => 'Accueil'], 'layouts/app');
     }
 }

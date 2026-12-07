@@ -52,4 +52,21 @@ final class UserRepository
         );
         $stmt->execute(['password' => $hash, 'id' => $id]);
     }
+
+        /** Liste des comptes, sans le mot de passe. */
+    public function all(): array
+    {
+        return $this->db->query(
+            'SELECT id, nom, prenom, email, role, statut, created_at
+             FROM users ORDER BY nom COLLATE NOCASE, prenom COLLATE NOCASE'
+        )->fetchAll();
+    }
+
+    public function updateRole(int $id, string $role): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE users SET role = :role, updated_at = datetime('now') WHERE id = :id"
+        );
+        $stmt->execute(['role' => $role, 'id' => $id]);
+    }
 }

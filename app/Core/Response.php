@@ -10,4 +10,11 @@ final class Response
         header('Location: ' . $path, true, 303);
         exit;
     }
+
+    public static function forbidden(): never
+    {
+        http_response_code(403);
+        View::render('errors/403', ['title' => 'Accès interdit'], 'layouts/app');
+        exit;
+    }
 }

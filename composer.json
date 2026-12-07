@@ -13,6 +13,7 @@
     "scripts": {
         "start": "php -S localhost:8000 -t public",
         "migrate": "php database/migrate.php",
-        "seed": "php database/seed.php"
+        "seed": "php database/seed.php",
+        "test": "php tests/authorization_test.php"
     }
 }
