@@ -175,3 +175,9 @@ th a.sort:hover { color: var(--primary); }
 .spinner { width: 1.2rem; height: 1.2rem; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) { .toolbar .field-inline { flex: 1 1 45%; } .list-footer { justify-content: center; } }
+/* Formulaires de gestion des modules */
+.form-grid { max-width: 760px; margin-top: 1.25rem; }
+.form-grid .field { margin-bottom: 1.1rem; }
+.form-grid input:not([type=hidden]), .form-grid select, .form-grid textarea { box-sizing: border-box; width: 100%; max-width: 100%; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; color: var(--text); font: inherit; }
+.form-grid textarea { resize: vertical; }
+.form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
