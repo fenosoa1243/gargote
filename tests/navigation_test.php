@@ -72,8 +72,8 @@ $access = [
 
 $menus = [
     $U => ['/accueil', '/clients', '/commandes'],
-    $G => ['/accueil', '/categories', '/clients', '/commandes', '/dashboard', '/produits'],
-    $A => ['/accueil', '/admin/utilisateurs', '/categories', '/clients', '/commandes', '/dashboard', '/produits'],
+    $G => ['/accueil', '/categories', '/clients', '/commandes', '/corbeille', '/dashboard', '/produits'],
+    $A => ['/accueil', '/admin/utilisateurs', '/categories', '/clients', '/commandes', '/corbeille', '/dashboard', '/produits'],
 ];
 
 $accounts = [$U => 'user@gargote.local', $G => 'gestionnaire@gargote.local', $A => 'admin@gargote.local'];

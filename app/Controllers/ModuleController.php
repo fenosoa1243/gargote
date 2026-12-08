@@ -80,7 +80,7 @@ final class ModuleController extends Controller
     public function destroy(string $id): void
     {
         $this->verifyCsrf($this->path());
-        Session::flash('info', "Route de suppression opérationnelle : la suppression réelle sera ajoutée à l'étape 7.");
+        Session::flash('info', "Route de suppression opérationnelle : les comptes utilisateurs ne se suppriment pas : un compte se désactive pour conserver son historique.");
         Response::redirect($this->path());
     }
 

@@ -86,6 +86,13 @@ final class CustomerController extends Controller
         Response::redirect("/clients/$id");
     }
 
+    public function destroy(string $id): void
+    {
+        $id = (int) $id;
+        $this->findOrFail($id);
+        $this->destroyResource('clients', $id, "/clients/$id", '/clients');
+    }
+
     private function findOrFail(int $id): array
     {
         $c = (new CustomerRepository())->find($id);

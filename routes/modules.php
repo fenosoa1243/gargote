@@ -18,5 +18,5 @@ foreach (config('modules') as $key => $m) {
     Flight::route("GET $p/@id:[0-9]+",            [$r, 'show'])->addMiddleware($guard('show'));
     Flight::route("GET $p/@id:[0-9]+/modifier",   [$real('edit'),   'edit'])->addMiddleware($guard('edit'));
     Flight::route("POST $p/@id:[0-9]+/modifier",  [$real('update'), 'update'])->addMiddleware($guard('update'));
-    Flight::route("POST $p/@id:[0-9]+/supprimer", [$c, 'destroy'])->addMiddleware($guard('destroy'));
+    Flight::route("POST $p/@id:[0-9]+/supprimer", [$real('destroy'), 'destroy'])->addMiddleware($guard('destroy'));
 }

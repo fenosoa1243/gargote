@@ -29,7 +29,7 @@ $db = Database::connection();
 
 // --- Données réelles servant de référence -----------------------------------
 $order = $db->query(
-    'SELECT o.id, o.customer_id, o.total FROM orders o
+    'SELECT o.id, o.customer_id, o.total, o.statut FROM orders o
      WHERE o.customer_id IS NOT NULL AND o.deleted_at IS NULL
        AND (SELECT COUNT(*) FROM order_lines WHERE order_id = o.id) >= 2
      ORDER BY o.id LIMIT 1'
@@ -116,7 +116,8 @@ foreach ($accounts as $role => $email) {
 
     $canEdit = $role !== $U;
     check("$role fiche commande : bouton Modifier " . ($canEdit ? 'présent' : 'absent'), str_contains($r['body'], "/commandes/$oid/modifier") === $canEdit);
-    check("$role fiche commande : bouton Supprimer " . ($canEdit ? 'présent' : 'absent'), str_contains($r['body'], "/commandes/$oid/supprimer") === $canEdit);
+    $canDelete = $canEdit && $order['statut'] === 'annulee';   // seule une commande annulée se supprime
+    check("$role fiche commande : bouton Supprimer " . ($canDelete ? 'présent' : 'absent'), str_contains($r['body'], "/commandes/$oid/supprimer") === $canDelete);
     check("$role fiche commande : liens produits " . ($canEdit ? 'présents' : 'absents'), str_contains($r['body'], 'href="/produits/') === $canEdit);
 
     // Fiche client

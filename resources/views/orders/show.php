@@ -81,7 +81,9 @@ $hasClient = $order['customer_id'] !== null;
     <?php endif; ?>
 </div>
 
-<?php if (module_can('commandes', 'destroy')): ?>
+<?php if (module_can('commandes', 'destroy') && $order['statut'] !== 'annulee'): ?>
+    <p class="muted danger-zone">Pour supprimer cette commande, annulez-la d'abord.</p>
+<?php elseif (module_can('commandes', 'destroy')): ?>
     <form method="post" action="/commandes/<?= $oid ?>/supprimer" data-confirm="Supprimer cette commande ?" class="danger-zone">
         <?= csrf_field() ?>
         <button type="submit" class="btn btn-danger btn-sm">Supprimer cette commande</button>

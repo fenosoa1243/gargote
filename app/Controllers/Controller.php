@@ -69,4 +69,13 @@ abstract class Controller
         Session::flash('error', 'Le formulaire contient des erreurs : corrigez les champs signalés.');
         $this->backWithErrors($path, $errors, $old);
     }
+
+    /** Suppression logique d'une ressource (règles dans TrashService), puis retour liste ou fiche. */
+    protected function destroyResource(string $type, int $id, string $showPath, string $listPath): never
+    {
+        $this->verifyCsrf($showPath);
+        $r = (new \App\Services\TrashService())->delete($type, $id);
+        Session::flash($r['ok'] ? 'success' : 'error', $r['message']);
+        Response::redirect($r['ok'] ? $listPath : $showPath);
+    }
 }

@@ -120,6 +120,13 @@ final class ProductController extends Controller
         return $e;
     }
 
+    public function destroy(string $id): void
+    {
+        $id = (int) $id;
+        $this->findOrFail($id);
+        $this->destroyResource('produits', $id, "/produits/$id", '/produits');
+    }
+
     private function findOrFail(int $id): array
     {
         $p = (new ProductRepository())->find($id);

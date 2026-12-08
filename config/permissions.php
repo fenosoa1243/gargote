@@ -19,11 +19,13 @@ return [
     'orders.delete'     => [G, A],
 
     'customers.manage'  => [U, G, A],
+    'customers.delete'  => [G, A],
 
     'products.manage'   => [G, A],
     'categories.manage' => [G, A],
 
     'dashboard.view'    => [G, A],
+    'trash.manage'      => [G, A],
 
     'users.manage'      => [A],
     'roles.manage'      => [A],

@@ -9,7 +9,7 @@ return [
     'clients' => [
         'path' => '/clients', 'plural' => 'Clients',
         'new' => 'Nouveau client', 'detail' => 'Fiche client', 'edit' => 'Modifier le client',
-        'permissions' => $all('customers.manage'),
+        'permissions' => ['destroy' => 'customers.delete'] + $all('customers.manage'),
         'list_controller' => \App\Controllers\CustomerController::class,
     ],
     'produits' => [

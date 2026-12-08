@@ -128,6 +128,13 @@ final class OrderController extends Controller
         }
     }
 
+    public function destroy(string $id): void
+    {
+        $id = (int) $id;
+        $this->findOrFail($id);
+        $this->destroyResource('commandes', $id, "/commandes/$id", '/commandes');
+    }
+
     private function findOrFail(int $id): array
     {
         $o = (new OrderRepository())->find($id);

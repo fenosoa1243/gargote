@@ -108,6 +108,13 @@ final class CategoryController extends Controller
         Response::redirect("/categories/$id");
     }
 
+    public function destroy(string $id): void
+    {
+        $id = (int) $id;
+        $this->findOrFail($id);
+        $this->destroyResource('categories', $id, "/categories/$id", '/categories');
+    }
+
     private function findOrFail(int $id): array
     {
         $c = (new CategoryRepository())->find($id);
