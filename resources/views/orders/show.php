@@ -8,7 +8,7 @@ $hasClient = $order['customer_id'] !== null;
     <div class="page-head">
         <h1>Commande #<?= $oid ?> <span class="status status-<?= e($order['statut']) ?>"><?= e(Order::STATUTS[$order['statut']] ?? $order['statut']) ?></span></h1>
         <div class="actions">
-            <?php if (module_can('commandes', 'edit')): ?>
+            <?php if (module_can('commandes', 'edit') && !\App\Models\Order::isLocked((string) $order['statut'])): ?>
                 <a class="btn btn-outline btn-sm" href="/commandes/<?= $oid ?>/modifier">Modifier</a>
             <?php endif; ?>
             <a class="btn btn-outline btn-sm" href="/commandes">← Retour aux commandes</a>

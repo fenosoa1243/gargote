@@ -192,3 +192,27 @@ th a.sort:hover { color: var(--primary); }
 /* Nouveaux statuts de commande */
 .status-prete { background: #e0e7ff; color: #3730a3; }
 .status-terminee { background: #d1fae5; color: #065f46; }
+
+/* Formulaires */
+.form-card { max-width: 760px; }
+.form-card.wide { max-width: 980px; }
+.req { color: var(--danger); }
+.form input[type=text], .form input[type=tel], .form input[type=number], .form input[type=search],
+.form textarea, .form select { width: 100%; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 1rem; background: #fff; font-family: inherit; }
+.form textarea { min-height: 6rem; resize: vertical; }
+.form [aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
+.field-error::before { content: "⚠ "; }
+.field-error[hidden] { display: none; }
+.form-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.check { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.check input { width: auto; }
+.hint-wide { flex-basis: 100%; margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Formulaire de commande */
+.customer-filter { margin-bottom: .4rem; }
+.lines-table td { vertical-align: top; }
+.lines-table select { min-width: 220px; }
+.lines-table input[type=number] { width: 6rem; }
+.lines-table .field-error { margin-top: .25rem; }
+#order-total { font-size: 1.15rem; }

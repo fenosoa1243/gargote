@@ -98,5 +98,68 @@ final class ProductRepository
             'derniere'         => $r['derniere'],
         ];
     }
+
+        public function existsByName(string $nom, int $categoryId, ?int $exceptId = null): bool
+    {
+        $st = $this->db->prepare(
+            'SELECT 1 FROM products
+             WHERE nom = :n COLLATE NOCASE AND category_id = :c AND deleted_at IS NULL AND id <> :id LIMIT 1'
+        );
+        $st->execute(['n' => $nom, 'c' => $categoryId, 'id' => $exceptId ?? 0]);
+        return (bool) $st->fetchColumn();
+    }
+
+    public function create(array $d): int
+    {
+        $this->db->prepare(
+            'INSERT INTO products (nom, description, category_id, type, prix, disponible)
+             VALUES (:nom, :d, :c, :t, :p, :dispo)'
+        )->execute([
+            'nom' => $d['nom'], 'd' => $d['description'], 'c' => $d['category_id'],
+            't' => $d['type'], 'p' => $d['prix'], 'dispo' => $d['disponible'],
+        ]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $d): void
+    {
+        $this->db->prepare(
+            "UPDATE products SET nom = :nom, description = :d, category_id = :c, type = :t,
+                    prix = :p, disponible = :dispo, updated_at = datetime('now')
+             WHERE id = :id AND deleted_at IS NULL"
+        )->execute([
+            'nom' => $d['nom'], 'd' => $d['description'], 'c' => $d['category_id'],
+            't' => $d['type'], 'p' => $d['prix'], 'dispo' => $d['disponible'], 'id' => $id,
+        ]);
+    }
+
+    /** Plusieurs produits en une requête (évite le N+1). Retourne id => ligne. */
+    public function findManyByIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (!$ids) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = $this->db->prepare("SELECT id, nom, prix, disponible, deleted_at FROM products WHERE id IN ($ph)");
+        $st->execute($ids);
+
+        $map = [];
+        foreach ($st->fetchAll() as $r) {
+            $map[(int) $r['id']] = $r;
+        }
+        return $map;
+    }
+
+    /** Catalogue pour le formulaire de commande. */
+    public function catalogue(): array
+    {
+        return $this->db->query(
+            'SELECT p.id, p.nom, p.prix, p.disponible, c.nom AS categorie
+             FROM products p LEFT JOIN categories c ON c.id = p.category_id
+             WHERE p.deleted_at IS NULL
+             ORDER BY c.nom COLLATE NOCASE, p.nom COLLATE NOCASE'
+        )->fetchAll();
+    }
     
 }

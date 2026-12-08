@@ -6,6 +6,8 @@ use App\Core\Database;
 use App\Core\Listing;
 use App\Models\Order;
 use PDO;
+use RuntimeException;
+use Throwable;
 
 final class OrderRepository
 {
@@ -124,5 +126,90 @@ final class OrderRepository
         );
         $stmt->execute(['id' => $orderId]);
         return $stmt->fetchAll();
+    }
+
+        /** Commande et toutes ses lignes en une transaction : tout ou rien. */
+    public function create(array $d, int $userId): int
+    {
+        return $this->atomic(function () use ($d, $userId): int {
+            $this->db->prepare(
+                'INSERT INTO orders (customer_id, user_id, statut, total) VALUES (:c, :u, :s, 0)'
+            )->execute(['c' => $d['customer_id'], 'u' => $userId, 's' => $d['statut']]);
+            $id = (int) $this->db->lastInsertId();
+
+            $this->insertLines($id, $d['lines']);
+            $this->refreshTotal($id);
+            return $id;
+        });
+    }
+
+    /** Remplace les lignes et recalcule le total, dans une transaction. */
+    public function update(int $id, array $d, string $expectedStatut = 'en_attente'): bool
+    {
+        return $this->atomic(function () use ($id, $d, $expectedStatut): bool {
+            // Le statut attendu est revérifié dans la transaction : une commande modifiée
+            // ou verrouillée entre-temps n'est jamais écrasée.
+            $st = $this->db->prepare(
+                "UPDATE orders SET customer_id = :c, statut = :s, updated_at = datetime('now')
+                 WHERE id = :id AND deleted_at IS NULL AND statut = :old"
+            );
+            $st->execute(['c' => $d['customer_id'], 's' => $d['statut'], 'id' => $id, 'old' => $expectedStatut]);
+            if ($st->rowCount() === 0) {
+                return false;
+            }
+
+            $this->db->prepare('DELETE FROM order_lines WHERE order_id = :id')->execute(['id' => $id]);
+            $this->insertLines($id, $d['lines']);
+            $this->refreshTotal($id);
+            return true;
+        });
+    }
+
+    /** Changement de statut seul (lignes et prix intacts). Faux si le statut a changé entre-temps. */
+    public function updateStatus(int $id, string $from, string $to): bool
+    {
+        $st = $this->db->prepare(
+            "UPDATE orders SET statut = :to, updated_at = datetime('now')
+             WHERE id = :id AND deleted_at IS NULL AND statut = :from"
+        );
+        $st->execute(['to' => $to, 'id' => $id, 'from' => $from]);
+        return $st->rowCount() === 1;
+    }
+
+    private function insertLines(int $orderId, array $lines): void
+    {
+        $st = $this->db->prepare(
+            'INSERT INTO order_lines (order_id, product_id, quantite, prix_unitaire) VALUES (:o, :p, :q, :pu)'
+        );
+        foreach ($lines as $l) {
+            $st->execute([
+                'o' => $orderId, 'p' => (int) $l['product_id'],
+                'q' => (int) $l['quantite'], 'pu' => (int) $l['prix_unitaire'],
+            ]);
+        }
+    }
+
+    /** Le total est toujours recalculé par SQL à partir des lignes enregistrées. */
+    private function refreshTotal(int $orderId): void
+    {
+        $this->db->prepare(
+            'UPDATE orders SET total = (SELECT COALESCE(SUM(quantite * prix_unitaire), 0) FROM order_lines WHERE order_id = :o)
+             WHERE id = :id'
+        )->execute(['o' => $orderId, 'id' => $orderId]);
+    }
+
+    private function atomic(callable $work): mixed
+    {
+        $this->db->beginTransaction();
+        try {
+            $result = $work();
+            $this->db->commit();
+            return $result;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 }

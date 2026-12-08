@@ -16,13 +16,13 @@ return [
         'path' => '/produits', 'plural' => 'Produits',
         'new' => 'Nouveau plat', 'detail' => 'Fiche produit', 'edit' => 'Modifier le produit',
         'permissions' => $all('products.manage'),
-        'list_controller' => \App\Controllers\CustomerController::class,
+        'list_controller' => \App\Controllers\ProductController::class,
     ],
     'categories' => [
         'path' => '/categories', 'plural' => 'Catégories',
         'new' => 'Nouvelle catégorie', 'detail' => 'Fiche catégorie', 'edit' => 'Modifier la catégorie',
         'permissions' => $all('categories.manage'),
-        'list_controller' => \App\Controllers\CustomerController::class,
+        'list_controller' => \App\Controllers\CategoryController::class,
     ],
     'commandes' => [
         'path' => '/commandes', 'plural' => 'Commandes',
@@ -33,7 +33,7 @@ return [
             'edit' => 'orders.update',  'update' => 'orders.update',
             'destroy' => 'orders.delete',
         ],
-        'list_controller' => \App\Controllers\CustomerController::class,
+        'list_controller' => \App\Controllers\OrderController::class,
     ],
     'utilisateurs' => [
         'path' => '/admin/utilisateurs', 'plural' => 'Utilisateurs',

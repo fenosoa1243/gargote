@@ -85,7 +85,7 @@ check('migration : lignes conservées (10)', (int) $old->query('SELECT COUNT(*) 
 check('migration : aucune clé étrangère cassée', $old->query('PRAGMA foreign_key_check')->fetchAll() === []);
 check('migration : clés étrangères réactivées', (int) $old->query('PRAGMA foreign_keys')->fetchColumn() === 1);
 check('migration : order_lines référence toujours « orders »',
-    $old->query('PRAGMA foreign_key_list(order_lines)')->fetchAll()[0]['table'] === 'orders');
+    in_array('orders', array_column($old->query('PRAGMA foreign_key_list(order_lines)')->fetchAll(), 'table'), true));
 check('migration : index recréés (4)',
     (int) $old->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_orders_%'")->fetchColumn() === 4);
 check('migration : colonne description ajoutée',

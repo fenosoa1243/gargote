@@ -116,6 +116,9 @@ Pour tout réinitialiser, supprimez `database/gargote.sqlite`, puis relancez `co
 | `composer test:details` | Fiches, totaux, migration | Non |
 | `composer test:navigation` | Routes, menus, redirections par rôle | Oui |
 | `composer test:details-http` | Fiches réelles, droits, erreurs 404 | Oui |
+| `composer test:forms` | Validation, service de commande, transactions | Non |
+| `composer test:forms-http` | Formulaires réels : CSRF, double envoi, droits | Oui |
+| `composer test:orders-http` | Cycle de vie d'une commande (statuts, verrouillage, prix historiques) | Oui |
 
 Les tests sans serveur utilisent une base temporaire : vos données ne sont pas touchées.
 
@@ -170,6 +173,14 @@ La matrice complète est dans `config/permissions.php`.
 
 Le rôle est toujours relu en base à chaque requête, jamais lu dans la requête du client.
 
+### Règles des commandes
+
+- Un client existant est obligatoire (les anciennes commandes « de passage » restent consultables et modifiables).
+- Les prix et le total sont toujours recalculés par le serveur ; le prix unitaire est figé dans la ligne de commande.
+- Statuts : `en_attente → en_preparation → prete → terminee`, avec annulation possible tant que la commande n'est pas terminée.
+- Modification complète (client, lignes) : seulement en `en_attente`. Ensuite, seul le statut évolue.
+- `terminee` et `annulee` : commande verrouillée. Une commande annulée n'est pas comptée comme une vente.
+
 ## 10. Journaux
 
 | Fichier | Contenu |
@@ -201,7 +212,7 @@ Le rôle est toujours relu en base à chaque requête, jamais lu dans la requêt
 | 3 | Navigation | ✅ |
 | 4 | Listes | ✅ |
 | 5 | Détails | ✅ |
-| 6 | Formulaires (création, modification) | À venir |
+| 6 | Formulaires (création, modification) | ✅ |
 | 7 | Suppression (logique, corbeille) | À venir |
 | 8 | Tableau de bord | À venir |
 | 9 | Profil et paramètres | À venir |

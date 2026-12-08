@@ -75,5 +75,35 @@ final class CategoryRepository
         $stmt->execute(['id' => $id]);
         return $stmt->fetchAll();
     }
-    
+
+        public function exists(int $id): bool
+    {
+        $st = $this->db->prepare('SELECT 1 FROM categories WHERE id = :id AND deleted_at IS NULL');
+        $st->execute(['id' => $id]);
+        return (bool) $st->fetchColumn();
+    }
+
+    public function existsByName(string $nom, ?int $exceptId = null): bool
+    {
+        $st = $this->db->prepare(
+            'SELECT 1 FROM categories WHERE nom = :n COLLATE NOCASE AND deleted_at IS NULL AND id <> :id LIMIT 1'
+        );
+        $st->execute(['n' => $nom, 'id' => $exceptId ?? 0]);
+        return (bool) $st->fetchColumn();
+    }
+
+    public function create(array $d): int
+    {
+        $this->db->prepare('INSERT INTO categories (nom, description) VALUES (:nom, :d)')
+            ->execute(['nom' => $d['nom'], 'd' => $d['description']]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $d): void
+    {
+        $this->db->prepare(
+            "UPDATE categories SET nom = :nom, description = :d, updated_at = datetime('now')
+             WHERE id = :id AND deleted_at IS NULL"
+        )->execute(['nom' => $d['nom'], 'd' => $d['description'], 'id' => $id]);
+    }
 }

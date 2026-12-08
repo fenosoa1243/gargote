@@ -75,7 +75,7 @@
                         <td><?= e(trim(($o['emp_prenom'] ?? '') . ' ' . ($o['emp_nom'] ?? '')) ?: '—') ?></td>
                         <td class="col-actions">
                             <a class="btn btn-outline btn-sm" href="/commandes/<?= (int) $o['id'] ?>">Voir</a>
-                            <?php if (can('orders.update')): ?>
+                            <?php if (can('orders.update') && !\App\Models\Order::isLocked((string) $o['statut'])): ?>
                                 <a class="btn btn-outline btn-sm" href="/commandes/<?= (int) $o['id'] ?>/modifier">Modifier</a>
                             <?php endif; ?>
                         </td>

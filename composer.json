@@ -19,6 +19,9 @@
         "seed:demo": "php database/seed_demo.php",
         "test:lists": "php tests/lists_test.php",
         "test:details": "php tests/details_test.php",
-        "test:details-http": "php tests/details_http_test.php"
+        "test:details-http": "php tests/details_http_test.php",
+        "test:forms": "php tests/forms_test.php",
+        "test:forms-http": "php tests/forms_http_test.php",
+        "test:orders-http": "php tests/orders_workflow_http_test.php"
     }
 }

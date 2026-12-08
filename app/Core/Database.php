@@ -28,6 +28,7 @@ final class Database
 
         $pdo->exec('PRAGMA foreign_keys = ON');   // clés étrangères actives
         $pdo->exec('PRAGMA busy_timeout = 5000');
+        $pdo->exec('PRAGMA journal_mode = WAL');   // lecteurs et écrivains ne se bloquent plus mutuellement
 
         return self::$pdo = $pdo;
     }

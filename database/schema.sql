@@ -83,8 +83,6 @@ CREATE TABLE IF NOT EXISTS orders (
     deleted_at  TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_lines_product ON order_lines (product_id);
-
 CREATE TABLE IF NOT EXISTS order_lines (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id      INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -100,3 +98,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_statut     ON orders (statut);
 CREATE INDEX IF NOT EXISTS idx_orders_customer   ON orders (customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user       ON orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_lines_order       ON order_lines (order_id);
+CREATE INDEX IF NOT EXISTS idx_lines_product     ON order_lines (product_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_nom_cat
+    ON products (nom COLLATE NOCASE, category_id) WHERE deleted_at IS NULL;

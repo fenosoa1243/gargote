@@ -5,6 +5,7 @@ use App\Core\Csrf;
 use App\Core\View;
 use App\Core\Gate;
 use App\Core\Listing;
+use App\Core\FormGuard;
 
 function config(string $key, mixed $default = null): mixed
 {
@@ -228,4 +229,101 @@ function module_can(string $module, string $action): bool
 {
     $permission = config("modules.$module.permissions.$action");
     return is_string($permission) && Gate::can($permission);
+}
+
+/** Attributs HTML (true = attribut seul, false/null = omis). */
+function html_attrs(array $attrs): string
+{
+    $out = '';
+    foreach ($attrs as $k => $v) {
+        if ($v === false || $v === null) {
+            continue;
+        }
+        $out .= $v === true ? " $k" : " $k=\"" . e((string) $v) . '"';
+    }
+    return $out;
+}
+
+/** Jeton CSRF + identifiant de formulaire à usage unique. */
+function form_fields(): string
+{
+    return csrf_field() . '<input type="hidden" name="_form" value="' . e(FormGuard::issue()) . '">';
+}
+
+/** Lignes de commande saisies avant une erreur (null si aucune). */
+function old_lines(): ?array
+{
+    $l = View::$old['lines'] ?? null;
+    return is_array($l) ? $l : null;
+}
+
+/** Zone d'erreur d'un champ (toujours présente : le JavaScript la remplit côté client). */
+function error_box(string $key, string $id): string
+{
+    $msg = field_error($key);
+    return '<p class="field-error" id="' . e($id) . '-error" role="alert"' . ($msg ? '' : ' hidden') . '>' . e((string) $msg) . '</p>';
+}
+
+/** Champ de saisie complet : libellé, champ, aide, erreur. */
+function input_field(string $name, string $label, string $value = '', array $o = []): string
+{
+    $id   = 'f_' . $name;
+    $type = $o['type'] ?? 'text';
+    $err  = field_error($name);
+
+    $attrs = ['name' => $name, 'id' => $id];
+    foreach (['maxlength', 'minlength', 'min', 'max', 'step', 'placeholder', 'autocomplete', 'inputmode', 'pattern', 'rows'] as $k) {
+        if (isset($o[$k])) {
+            $attrs[$k] = $o[$k];
+        }
+    }
+    if (!empty($o['patternMessage'])) {
+        $attrs['data-pattern-message'] = $o['patternMessage'];
+    }
+    $attrs['required'] = !empty($o['required']);
+    if ($err) {
+        $attrs['aria-invalid']     = 'true';
+        $attrs['aria-describedby'] = $id . '-error';
+    }
+
+    $html = '<div class="field"><label for="' . $id . '">' . e($label)
+          . (!empty($o['required']) ? ' <span class="req" aria-hidden="true">*</span>' : '') . '</label>';
+
+    $html .= $type === 'textarea'
+        ? '<textarea' . html_attrs($attrs) . '>' . e($value) . '</textarea>'
+        : '<input type="' . e($type) . '"' . html_attrs($attrs) . ' value="' . e($value) . '">';
+
+    if (!empty($o['hint'])) {
+        $html .= '<p class="hint">' . e($o['hint']) . '</p>';
+    }
+    return $html . error_box($name, $id) . '</div>';
+}
+
+/** Liste déroulante complète (valeur => libellé). */
+function select_field(string $name, string $label, array $options, string $selected = '', array $o = []): string
+{
+    $id  = 'f_' . $name;
+    $err = field_error($name);
+
+    $attrs = ['name' => $name, 'id' => $id, 'required' => !empty($o['required'])];
+    if ($err) {
+        $attrs['aria-invalid']     = 'true';
+        $attrs['aria-describedby'] = $id . '-error';
+    }
+
+    $html = '<div class="field"><label for="' . $id . '">' . e($label)
+          . (!empty($o['required']) ? ' <span class="req" aria-hidden="true">*</span>' : '') . '</label>'
+          . '<select' . html_attrs($attrs) . '>';
+    if (isset($o['placeholder'])) {
+        $html .= '<option value="">' . e($o['placeholder']) . '</option>';
+    }
+    foreach ($options as $value => $text) {
+        $html .= '<option value="' . e((string) $value) . '"' . ((string) $value === $selected ? ' selected' : '') . '>'
+               . e((string) $text) . '</option>';
+    }
+    $html .= '</select>';
+    if (!empty($o['hint'])) {
+        $html .= '<p class="hint">' . e($o['hint']) . '</p>';
+    }
+    return $html . error_box($name, $id) . '</div>';
 }

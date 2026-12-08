@@ -53,11 +53,16 @@ function login(string $email, string $pass): string
 $U = 'utilisateur'; $G = 'gestionnaire'; $A = 'admin';
 $all = [$U, $G, $A];
 
+// Une commande encore modifiable (les commandes terminées ou annulées sont verrouillées)
+$gj = login('gestionnaire@gargote.local', $password);
+preg_match('#/commandes/(\d+)/modifier#', http('GET', '/commandes?statut=en_attente', $gj)['body'], $mm);
+$editId = (int) ($mm[1] ?? 1);
+
 // chemin => rôles autorisés (les autres reçoivent 403)
 $access = [
     '/accueil' => $all, '/profil' => $all,
     '/commandes' => $all, '/commandes/creer' => $all, '/commandes/1' => $all,
-    '/commandes/1/modifier' => [$G, $A],
+    "/commandes/$editId/modifier" => [$G, $A],
     '/clients' => $all, '/clients/creer' => $all, '/clients/1' => $all, '/clients/1/modifier' => $all,
     '/produits' => [$G, $A], '/produits/creer' => [$G, $A], '/produits/1' => [$G, $A], '/produits/1/modifier' => [$G, $A],
     '/categories' => [$G, $A], '/categories/creer' => [$G, $A], '/categories/1' => [$G, $A], '/categories/1/modifier' => [$G, $A],

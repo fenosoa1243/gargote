@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Csrf;
 use App\Core\Response;
 use App\Core\Session;
+use App\Core\FormGuard;
 
 abstract class Controller
 {
@@ -44,5 +45,28 @@ abstract class Controller
     protected function query(): array
     {
         return array_filter($_GET, 'is_string');
+    }
+
+        /**
+     * Début du traitement d'un formulaire : jeton CSRF, puis identifiant à usage unique.
+     * Un formulaire déjà envoyé n'est jamais traité deux fois.
+     */
+    protected function begin(string $backTo, string $doneTo, array $keys): array
+    {
+        $this->verifyCsrf($backTo);
+
+        if (!FormGuard::consume($_POST['_form'] ?? null)) {
+            Session::flash('info', "Ce formulaire a déjà été envoyé : rien n'a été enregistré une seconde fois.");
+            Response::redirect($doneTo);
+        }
+
+        return $this->post($keys);
+    }
+
+    /** Retour au formulaire avec les erreurs et les valeurs saisies. */
+    protected function invalid(string $path, array $errors, array $old): never
+    {
+        Session::flash('error', 'Le formulaire contient des erreurs : corrigez les champs signalés.');
+        $this->backWithErrors($path, $errors, $old);
     }
 }

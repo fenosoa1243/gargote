@@ -92,5 +92,60 @@ final class CustomerRepository
         $stmt->execute(['id' => $id]);
         return $stmt->fetchAll();
     }
-    
+
+        public function exists(int $id): bool
+    {
+        $st = $this->db->prepare('SELECT 1 FROM customers WHERE id = :id AND deleted_at IS NULL');
+        $st->execute(['id' => $id]);
+        return (bool) $st->fetchColumn();
+    }
+
+    public function create(array $d): int
+    {
+        $this->db->prepare(
+            'INSERT INTO customers (nom, prenom, telephone, adresse) VALUES (:nom, :prenom, :tel, :adr)'
+        )->execute(['nom' => $d['nom'], 'prenom' => $d['prenom'], 'tel' => $d['telephone'], 'adr' => $d['adresse']]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $d): void
+    {
+        $this->db->prepare(
+            "UPDATE customers SET nom = :nom, prenom = :prenom, telephone = :tel, adresse = :adr,
+                    updated_at = datetime('now')
+             WHERE id = :id AND deleted_at IS NULL"
+        )->execute(['nom' => $d['nom'], 'prenom' => $d['prenom'], 'tel' => $d['telephone'], 'adr' => $d['adresse'], 'id' => $id]);
+    }
+
+    /** Client portant déjà ce numéro (comparé sans espaces ni séparateurs). */
+    public function findByPhone(string $phone, ?int $exceptId = null): ?array
+    {
+        $st = $this->db->prepare(
+            "SELECT id, nom, prenom FROM customers
+             WHERE deleted_at IS NULL AND id <> :except
+               AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '-', ''), '.', ''), '(', ''), ')', '') = :p
+             LIMIT 1"
+        );
+        $st->execute(['p' => $phone, 'except' => $exceptId ?? 0]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Clients pour une liste déroulante. Le client déjà choisi y figure toujours. */
+    public function options(?int $includeId = null, int $limit = 500): array
+    {
+        $limit = max(1, min(1000, $limit));
+        $rows  = $this->db->query(
+            "SELECT id, nom, prenom, telephone, deleted_at FROM customers
+             WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE, prenom COLLATE NOCASE, id LIMIT $limit"
+        )->fetchAll();
+
+        if ($includeId !== null && !in_array($includeId, array_map('intval', array_column($rows, 'id')), true)) {
+            $st = $this->db->prepare('SELECT id, nom, prenom, telephone, deleted_at FROM customers WHERE id = :id');
+            $st->execute(['id' => $includeId]);
+            if ($one = $st->fetch()) {
+                array_unshift($rows, $one);
+            }
+        }
+        return $rows;
+    }
 }

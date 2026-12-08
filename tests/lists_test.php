@@ -194,7 +194,7 @@ check('produits : valeurs de filtre invalides ignorées', $l['total'] === 12 && 
 $oc   = fn (callable $f) => count(array_filter($orders, $f));
 $list = fn (array $g) => $ordersRepo->paginate($g + ['per_page' => '100']);
 
-check('commandes : statut payée', $list(['statut' => 'payee'])['total'] === $oc(fn ($o) => $o['statut'] === 'payee'));
+check('commandes : statut payée', $list(['statut' => 'terminee'])['total'] === $oc(fn ($o) => $o['statut'] === 'terminee'));
 
 // Période en heure de Madagascar (UTC+3) : 10 janv. 00:00 => 9 janv. 21:00 UTC
 $inPeriod = fn ($o) => $o['created_at'] >= '2026-01-09 21:00:00' && $o['created_at'] < '2026-01-12 21:00:00';
@@ -206,19 +206,19 @@ check('commandes : fin de période seule', $list(['au' => '2026-01-05'])['total'
 $isClient = fn (string $nom) => fn ($o) => $o['customer_id'] !== null && $custNom[$o['customer_id']] === $nom;
 check('commandes : client « Rakoto »', $list(['client' => 'Rakoto'])['total'] === $oc($isClient('Rakoto')));
 
-$combo = fn ($o) => $o['statut'] === 'payee' && $o['created_at'] >= '2026-01-04 21:00:00' && $isClient('Rasoa')($o);
-check('commandes : statut + période + client', $list(['statut' => 'payee', 'du' => '2026-01-05', 'client' => 'Rasoa'])['total'] === $oc($combo));
+$combo = fn ($o) => $o['statut'] === 'terminee' && $o['created_at'] >= '2026-01-04 21:00:00' && $isClient('Rasoa')($o);
+check('commandes : statut + période + client', $list(['statut' => 'terminee', 'du' => '2026-01-05', 'client' => 'Rasoa'])['total'] === $oc($combo));
 check('commandes : filtre + tri + pagination',
-    array_column($ordersRepo->paginate(['statut' => 'payee', 'sort' => 'total', 'dir' => 'desc', 'per_page' => '10'])['rows'], 'total')
+    array_column($ordersRepo->paginate(['statut' => 'terminee', 'sort' => 'total', 'dir' => 'desc', 'per_page' => '10'])['rows'], 'total')
         === array_slice((function () use ($orders) {
-            $t = array_column(array_filter($orders, fn ($o) => $o['statut'] === 'payee'), 'total');
+            $t = array_column(array_filter($orders, fn ($o) => $o['statut'] === 'terminee'), 'total');
             rsort($t);
             return $t;
         })(), 0, 10));
 
 $l = $list(['statut' => 'hack', 'du' => '2026-13-45', 'au' => 'abc']);
 check('commandes : filtres invalides ignorés', $l['total'] === 60 && $l['filtered'] === false);
-$l = $list(['statut' => 'payee', 'client' => 'Personne-inconnue']);
+$l = $list(['statut' => 'terminee', 'client' => 'Personne-inconnue']);
 check('commandes : combinaison sans résultat', $l['total'] === 0 && $l['filtered'] === true);
 check('commandes : recherche par numéro', in_array($orders[9]['id'], array_column($list(['q' => (string) $orders[9]['id']])['rows'], 'id'), true));
 check('commandes : client de passage sans erreur (jointure)', $oc(fn ($o) => $o['customer_id'] === null) > 0 && $list([])['total'] === 60);
