@@ -71,3 +71,25 @@ function nav_active(string $url): bool
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     return $path === $url || str_starts_with($path, $url . '/');
 }
+
+/** Entrées de menu regroupées par section (sections vides ignorées). */
+function menu_groups(): array
+{
+    $groups = [];
+    foreach (menu_items() as $item) {
+        $groups[$item['group'] ?? 'Menu'][] = $item;
+    }
+    return $groups;
+}
+
+/** Chemin de redirection sûr : interne uniquement (évite les redirections ouvertes). */
+function safe_path(mixed $path, string $fallback = '/accueil'): string
+{
+    if (!is_string($path) || $path === '' || $path[0] !== '/'
+        || str_starts_with($path, '//')
+        || preg_match('/[\\\\\x00-\x1f]/', $path)
+        || preg_match('#^/(login|register|logout|forgot-password|reset-password)(/|\?|$)#', $path)) {
+        return $fallback;
+    }
+    return $path;
+}

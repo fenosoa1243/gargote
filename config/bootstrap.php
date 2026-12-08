@@ -30,7 +30,10 @@ Session::start();
 Flight::map('notFound', function (): void {
     Flight::response()->status(404);
     http_response_code(404);
-    View::render('errors/404', ['title' => 'Page introuvable']);
+    View::render('errors/404', [
+        'title'       => 'Page introuvable',
+        'breadcrumbs' => [['label' => 'Page introuvable']],
+    ], View::errorLayout());
 });
 
 // Erreur 500 : on journalise, on n'affiche jamais les détails en production
@@ -39,7 +42,8 @@ Flight::map('error', function (Throwable $e): void {
     Flight::response()->status(500);
     http_response_code(500);
     View::render('errors/500', [
-        'title'   => 'Erreur serveur',
-        'details' => config('app.debug') ? $e->getMessage() : null,
-    ]);
+        'title'       => 'Erreur serveur',
+        'breadcrumbs' => [['label' => 'Erreur serveur']],
+        'details'     => config('app.debug') ? $e->getMessage() : null,
+    ], View::errorLayout());
 });

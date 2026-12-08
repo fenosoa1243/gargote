@@ -14,7 +14,10 @@ final class Response
     public static function forbidden(): never
     {
         http_response_code(403);
-        View::render('errors/403', ['title' => 'Accès interdit'], 'layouts/app');
+        View::render('errors/403', [
+            'title'       => 'Accès interdit',
+            'breadcrumbs' => [['label' => 'Accès interdit']],
+        ], 'layouts/app');
         exit;
     }
 }

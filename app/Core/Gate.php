@@ -64,6 +64,10 @@ final class Gate
         $user = self::user();
 
         if ($user === null) {
+            // On retient la page demandée pour y revenir après la connexion
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+                Session::set('intended', $_SERVER['REQUEST_URI'] ?? '/');
+            }
             Session::flash('error', 'Veuillez vous connecter pour accéder à cette page.');
             Response::redirect('/login');
         }

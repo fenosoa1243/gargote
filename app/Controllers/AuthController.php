@@ -37,7 +37,8 @@ final class AuthController extends Controller
             Response::redirect('/login');
         }
 
-        Response::redirect('/accueil');
+        // Retour vers la page demandée avant la connexion (si elle existe)
+        Response::redirect(safe_path(Session::pull('intended')));
     }
 
     // --- Inscription -------------------------------------------------------

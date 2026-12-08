@@ -7,35 +7,70 @@
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
 <body>
-<header class="topbar">
-    <a class="topbar-brand" href="/accueil">🍲 Gargote</a>
-    <div class="topbar-user">
-        <span><?= e($user['prenom'] . ' ' . $user['nom']) ?>
-            <span class="badge"><?= e(role_label($user['role'])) ?></span></span>
-        <form method="post" action="/logout">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn btn-outline btn-sm">Déconnexion</button>
-        </form>
+<div class="shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+        <a class="sidebar-brand" href="/accueil">🍲 Gargote</a>
+        <?php foreach (menu_groups() as $group => $items): ?>
+            <?php if ($group !== 'Général'): ?><p class="sidebar-group"><?= e($group) ?></p><?php endif; ?>
+            <?php foreach ($items as $item): $active = nav_active($item['url']); ?>
+                <a href="<?= e($item['url']) ?>" class="nav-link<?= $active ? ' active' : '' ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+                    <span><?= e($item['icon']) ?></span> <?= e($item['label']) ?>
+                </a>
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+    </aside>
+    <div class="sidebar-backdrop" data-sidebar-close></div>
+
+    <div class="main">
+        <header class="header">
+            <button type="button" class="menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu">☰</button>
+            <strong class="header-title"><?= e($title ?? '') ?></strong>
+            <div class="header-user">
+                <a href="/profil" class="user-link">
+                    <span class="user-name"><?= e($user['prenom'] . ' ' . $user['nom']) ?></span>
+                    <span class="badge"><?= e(role_label($user['role'])) ?></span>
+                </a>
+                <form method="post" action="/logout" class="inline-form">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-outline btn-sm">Déconnexion</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content">
+            <?php $crumbs = $breadcrumbs ?? []; ?>
+            <?php if ($crumbs): ?>
+                <nav class="breadcrumb" aria-label="Fil d’Ariane">
+                    <ol>
+                        <li><a href="/accueil">Accueil</a></li>
+                        <?php foreach ($crumbs as $i => $c): $last = ($i === array_key_last($crumbs)); ?>
+                            <li<?= $last ? ' aria-current="page"' : '' ?>>
+                                <?php if (!$last && !empty($c['url'])): ?>
+                                    <a href="<?= e($c['url']) ?>"><?= e($c['label']) ?></a>
+                                <?php else: ?>
+                                    <?= e($c['label']) ?>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                </nav>
+            <?php endif; ?>
+
+            <?php foreach (['success', 'error', 'info'] as $type): ?>
+                <?php if (!empty($flash[$type])): ?>
+                    <div class="alert alert-<?= $type ?>" role="alert"><?= e($flash[$type]) ?></div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+
+            <?= $content ?>
+        </main>
+
+        <footer class="footer">
+            © <?= gmdate('Y') ?> <?= e(config('app.name')) ?> · Connecté en tant que <?= e(role_label($user['role'])) ?>
+        </footer>
     </div>
-</header>
-
-<nav class="nav" aria-label="Navigation principale">
-    <?php foreach (menu_items() as $item): ?>
-        <a href="<?= e($item['url']) ?>" class="<?= nav_active($item['url']) ? 'active' : '' ?>">
-            <?= e($item['icon']) ?> <?= e($item['label']) ?>
-        </a>
-    <?php endforeach; ?>
-</nav>
-
-<main class="container">
-    <?php foreach (['success', 'error', 'info'] as $type): ?>
-        <?php if (!empty($flash[$type])): ?>
-            <div class="alert alert-<?= $type ?>" role="alert"><?= e($flash[$type]) ?></div>
-        <?php endif; ?>
-    <?php endforeach; ?>
-
-    <?= $content ?>
-</main>
+</div>
 <script src="<?= asset('js/app.js') ?>"></script>
 </body>
 </html>

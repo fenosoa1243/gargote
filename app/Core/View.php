@@ -26,4 +26,14 @@ final class View
 
         require BASE_PATH . "/resources/views/$layout.php";
     }
+
+        /** Les pages d'erreur gardent le menu pour un utilisateur connecté. */
+    public static function errorLayout(): string
+    {
+        try {
+            return Gate::user() ? 'layouts/app' : 'layouts/auth';
+        } catch (\Throwable) {
+            return 'layouts/auth'; // base inaccessible, par exemple
+        }
+    }
 }

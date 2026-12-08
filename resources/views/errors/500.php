@@ -1,6 +1,11 @@
-<h1>Une erreur est survenue</h1>
-<p class="muted">Veuillez réessayer plus tard.</p>
-<?php if (!empty($details)): ?>
-    <pre class="debug"><?= e($details) ?></pre>
-<?php endif; ?>
-<a class="btn btn-primary btn-block" href="/">Retour à l'accueil</a>
+<div class="error-page">
+    <div class="big-icon">⚠️</div>
+    <h1>Une erreur est survenue</h1>
+    <p class="muted">Le problème a été enregistré. Veuillez réessayer dans un instant.</p>
+    <?php if (!empty($details)): ?>
+        <pre class="debug"><?= e($details) ?></pre>
+    <?php endif; ?>
+    <div class="actions center-actions">
+        <a class="btn btn-primary" href="/">Retour à l'accueil</a>
+    </div>
+</div>
