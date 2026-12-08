@@ -175,3 +175,20 @@ th a.sort:hover { color: var(--primary); }
 .spinner { width: 1.2rem; height: 1.2rem; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) { .toolbar .field-inline { flex: 1 1 45%; } .list-footer { justify-content: center; } }
+
+/* Fiches */
+.details { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem 1.5rem; margin: 1rem 0; }
+.details dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.details dd { margin: .15rem 0 0; font-weight: 500; word-break: break-word; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.stat { background: #fff; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,.05); border-left: 4px solid var(--primary); }
+.stat .value { font-size: 1.35rem; font-weight: 700; }
+.stat .label { font-size: .8rem; color: var(--muted); }
+.card + .card, .stats + .card, .card + .stats { margin-top: 1rem; }
+.section-title { margin: 0 0 .5rem; font-size: 1.1rem; }
+.table tfoot td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: 0; }
+.danger-zone { margin-top: 1.5rem; }
+
+/* Nouveaux statuts de commande */
+.status-prete { background: #e0e7ff; color: #3730a3; }
+.status-terminee { background: #d1fae5; color: #065f46; }

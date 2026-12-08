@@ -20,4 +20,19 @@ final class Response
         ], 'layouts/app');
         exit;
     }
+
+    /** Fiche introuvable : vraie réponse 404, avec retour vers la liste. */
+    public static function notFound(string $heading, string $message, string $listLabel, string $listUrl): never
+    {
+        http_response_code(404);
+        View::render('errors/404', [
+            'title'       => $heading,
+            'heading'     => $heading,
+            'message'     => $message,
+            'backUrl'     => $listUrl,
+            'backLabel'   => "← Retour : $listLabel",
+            'breadcrumbs' => [['label' => $listLabel, 'url' => $listUrl], ['label' => 'Introuvable']],
+        ], View::errorLayout());
+        exit;
+    }
 }

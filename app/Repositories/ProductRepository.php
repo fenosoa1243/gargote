@@ -63,4 +63,40 @@ final class ProductRepository
             'filtered'     => count($where) > count($base),
         ], $get);
     }
+
+        public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT p.id, p.nom, p.description, p.type, p.prix, p.disponible, p.category_id,
+                    p.created_at, p.updated_at,
+                    c.nom AS categorie, c.deleted_at AS categorie_supprimee
+             FROM products p LEFT JOIN categories c ON c.id = p.category_id
+             WHERE p.id = :id AND p.deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Ventes du produit (commandes annulées ou supprimées exclues). */
+    public function stats(int $id): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(DISTINCT o.id) AS nb_commandes,
+                    COALESCE(SUM(l.quantite), 0) AS quantite,
+                    COALESCE(SUM(l.quantite * l.prix_unitaire), 0) AS chiffre_affaires,
+                    MAX(o.created_at) AS derniere
+             FROM order_lines l JOIN orders o ON o.id = l.order_id
+             WHERE l.product_id = :id AND o.deleted_at IS NULL AND o.statut <> 'annulee'"
+        );
+        $stmt->execute(['id' => $id]);
+        $r = $stmt->fetch();
+
+        return [
+            'nb_commandes'     => (int) $r['nb_commandes'],
+            'quantite'         => (int) $r['quantite'],
+            'chiffre_affaires' => (int) $r['chiffre_affaires'],
+            'derniere'         => $r['derniere'],
+        ];
+    }
+    
 }

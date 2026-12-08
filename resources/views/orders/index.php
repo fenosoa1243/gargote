@@ -8,6 +8,11 @@
     </div>
 
     <form method="get" action="/commandes" class="toolbar" data-list-form>
+        <?php if ((int) get_param('client_id') > 0): ?>
+            <input type="hidden" name="client_id" value="<?= (int) get_param('client_id') ?>">
+            <p class="hint" style="flex-basis:100%;margin:0">Commandes du client n° <?= (int) get_param('client_id') ?> seulement.</p>
+        <?php endif; ?>
+
         <div class="field-inline grow">
             <label for="q">Recherche</label>
             <input type="search" id="q" name="q" value="<?= e(get_param('q')) ?>" maxlength="100"

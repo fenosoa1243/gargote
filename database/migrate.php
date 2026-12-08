@@ -13,4 +13,10 @@ Env::load(BASE_PATH . '/.env');
 $pdo = Database::connection();
 $pdo->exec(file_get_contents(BASE_PATH . '/database/schema.sql'));
 
-echo "Migration terminée : " . config('database.path') . PHP_EOL;
+// Migrations des bases existantes (chacune est sans effet si déjà appliquée)
+foreach (glob(BASE_PATH . '/database/migrations/*.php') ?: [] as $file) {
+    (require $file)($pdo);
+    echo 'Vérifiée : ' . basename($file) . PHP_EOL;
+}
+
+echo 'Migration terminée : ' . config('database.path') . PHP_EOL;

@@ -46,6 +46,13 @@ final class OrderRepository
             ], $client, $params, 'c');
         }
 
+        // Filtre par identifiant de client (lien depuis la fiche client)
+        $cid = (int) Listing::text($get, 'client_id', 12);
+        if ($cid > 0) {
+            $where[] = 'o.customer_id = :cid';
+            $params['cid'] = $cid;
+        }
+
         // Filtre période (jours inclus, heure locale)
         $du = Listing::date($get, 'du');
         $au = Listing::date($get, 'au');
@@ -83,5 +90,39 @@ final class OrderRepository
             'tiebreak'     => 'o.id',
             'filtered'     => count($where) > count($base),
         ], $get);
+    }
+
+        /** Commande + client + employé en une requête. Aucun email ni mot de passe n'est sélectionné. */
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT o.id, o.statut, o.total, o.created_at, o.updated_at, o.customer_id, o.user_id,
+                    cu.prenom AS client_prenom, cu.nom AS client_nom,
+                    cu.telephone AS client_telephone, cu.deleted_at AS client_supprime,
+                    u.prenom AS emp_prenom, u.nom AS emp_nom
+             FROM orders o
+             LEFT JOIN customers cu ON cu.id = o.customer_id
+             LEFT JOIN users u ON u.id = o.user_id
+             WHERE o.id = :id AND o.deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Toutes les lignes avec produit et catégorie, en une seule requête. */
+    public function lines(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT l.id, l.product_id, l.quantite, l.prix_unitaire,
+                    l.quantite * l.prix_unitaire AS sous_total,
+                    p.nom AS produit, p.deleted_at AS produit_supprime, c.nom AS categorie
+             FROM order_lines l
+             LEFT JOIN products p ON p.id = l.product_id
+             LEFT JOIN categories c ON c.id = p.category_id
+             WHERE l.order_id = :id
+             ORDER BY l.id'
+        );
+        $stmt->execute(['id' => $orderId]);
+        return $stmt->fetchAll();
     }
 }

@@ -48,13 +48,14 @@ $catalogue = [
 $db->beginTransaction();
 
 $insCat  = $db->prepare('INSERT INTO categories (nom, description) VALUES (:n, :d)');
-$insProd = $db->prepare('INSERT INTO products (nom, category_id, type, prix, disponible) VALUES (:n, :c, :t, :p, :d)');
+$insProd = $db->prepare('INSERT INTO products (nom, category_id, type, prix, disponible, description) VALUES (:n, :c, :t, :p, :d, :desc)');
 $products = [];
 foreach ($catalogue as $catName => [$type, $items]) {
     $insCat->execute(['n' => $catName, 'd' => "Catégorie « $catName » de la gargote."]);
     $catId = (int) $db->lastInsertId();
     foreach ($items as [$nom, $prix]) {
-        $insProd->execute(['n' => $nom, 'c' => $catId, 't' => $type, 'p' => $prix, 'd' => mt_rand(1, 10) > 1 ? 1 : 0]);
+        $insProd->execute(['n' => $nom, 'c' => $catId, 't' => $type, 'p' => $prix, 'd' => mt_rand(1, 10) > 1 ? 1 : 0,
+                           'desc' => "$nom : préparé chaque jour dans la cuisine de la gargote."]);
         $products[] = ['id' => (int) $db->lastInsertId(), 'prix' => $prix];
     }
 }
@@ -76,7 +77,7 @@ for ($i = 0; $i < 150; $i++) {
     $customerIds[] = (int) $db->lastInsertId();
 }
 
-$statuts = ['payee', 'payee', 'payee', 'payee', 'payee', 'payee', 'servie', 'servie', 'en_preparation', 'en_attente', 'annulee'];
+$statuts = ['terminee', 'terminee', 'terminee', 'terminee', 'terminee', 'terminee', 'prete', 'prete', 'en_preparation', 'en_attente', 'annulee'];
 $insOrder = $db->prepare('INSERT INTO orders (customer_id, user_id, statut, total, created_at) VALUES (:c, :u, :s, :t, :d)');
 $insLine  = $db->prepare('INSERT INTO order_lines (order_id, product_id, quantite, prix_unitaire) VALUES (:o, :p, :q, :pu)');
 

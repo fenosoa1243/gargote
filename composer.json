@@ -17,6 +17,8 @@
         "test": "php tests/authorization_test.php",
         "test:navigation": "php tests/navigation_test.php",
         "seed:demo": "php database/seed_demo.php",
-        "test:lists": "php tests/lists_test.php"
+        "test:lists": "php tests/lists_test.php",
+        "test:details": "php tests/details_test.php",
+        "test:details-http": "php tests/details_http_test.php"
     }
 }

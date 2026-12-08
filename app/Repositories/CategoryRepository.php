@@ -52,4 +52,28 @@ final class CategoryRepository
             'SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE'
         )->fetchAll();
     }
+
+        public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.id, c.nom, c.description, c.created_at, c.updated_at,
+                    (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS nb_produits
+             FROM categories c WHERE c.id = :id AND c.deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public function products(int $id, int $limit = 50): array
+    {
+        $limit = max(1, min(200, $limit));
+        $stmt = $this->db->prepare(
+            "SELECT id, nom, type, prix, disponible FROM products
+             WHERE category_id = :id AND deleted_at IS NULL
+             ORDER BY nom COLLATE NOCASE, id LIMIT $limit"
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetchAll();
+    }
+    
 }

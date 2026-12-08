@@ -214,3 +214,18 @@ function fmt_date(?string $utc, bool $withTime = false): string
         return $utc;
     }
 }
+
+function full_name(?string $prenom, ?string $nom): string
+{
+    return trim(($prenom ?? '') . ' ' . ($nom ?? ''));
+}
+
+/**
+ * Droit sur une action d'une ressource déclarée dans config/modules.php
+ * (évite de répéter les noms de permissions dans les vues).
+ */
+function module_can(string $module, string $action): bool
+{
+    $permission = config("modules.$module.permissions.$action");
+    return is_string($permission) && Gate::can($permission);
+}

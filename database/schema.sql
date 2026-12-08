@@ -61,9 +61,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_nom
 CREATE TABLE IF NOT EXISTS products (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     nom         TEXT NOT NULL,
+    description TEXT,
     category_id INTEGER NOT NULL REFERENCES categories(id),
     type        TEXT NOT NULL DEFAULT 'plat' CHECK (type IN ('plat', 'boisson')),
-    prix        INTEGER NOT NULL CHECK (prix >= 0),          -- en Ariary, sans décimales
+    prix        INTEGER NOT NULL CHECK (prix >= 0),
     disponible  INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
@@ -72,15 +73,17 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE TABLE IF NOT EXISTS orders (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,  -- NULL = client de passage
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     user_id     INTEGER NOT NULL REFERENCES users(id),
     statut      TEXT NOT NULL DEFAULT 'en_attente'
-                CHECK (statut IN ('en_attente', 'en_preparation', 'servie', 'payee', 'annulee')),
-    total       INTEGER NOT NULL DEFAULT 0,                  -- total mémorisé : tri et filtre rapides
+                CHECK (statut IN ('en_attente', 'en_preparation', 'prete', 'terminee', 'annulee')),
+    total       INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
     deleted_at  TEXT
 );
+
+CREATE INDEX IF NOT EXISTS idx_lines_product ON order_lines (product_id);
 
 CREATE TABLE IF NOT EXISTS order_lines (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
