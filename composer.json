@@ -15,6 +15,8 @@
         "migrate": "php database/migrate.php",
         "seed": "php database/seed.php",
         "test": "php tests/authorization_test.php",
-        "test:navigation": "php tests/navigation_test.php"
+        "test:navigation": "php tests/navigation_test.php",
+        "seed:demo": "php database/seed_demo.php",
+        "test:lists": "php tests/lists_test.php"
     }
 }

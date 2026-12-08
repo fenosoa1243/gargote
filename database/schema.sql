@@ -34,3 +34,66 @@ CREATE INDEX IF NOT EXISTS idx_login_attempts_email_ip
     ON login_attempts (email, ip_address, attempted_at);
 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip
     ON login_attempts (ip_address, attempted_at);
+    
+CREATE TABLE IF NOT EXISTS customers (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom        TEXT NOT NULL,
+    prenom     TEXT NOT NULL DEFAULT '',
+    telephone  TEXT,
+    adresse    TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom         TEXT NOT NULL,
+    description TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at  TEXT
+);
+-- Nom unique parmi les catégories non supprimées
+CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_nom
+    ON categories (nom COLLATE NOCASE) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS products (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom         TEXT NOT NULL,
+    category_id INTEGER NOT NULL REFERENCES categories(id),
+    type        TEXT NOT NULL DEFAULT 'plat' CHECK (type IN ('plat', 'boisson')),
+    prix        INTEGER NOT NULL CHECK (prix >= 0),          -- en Ariary, sans décimales
+    disponible  INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,  -- NULL = client de passage
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    statut      TEXT NOT NULL DEFAULT 'en_attente'
+                CHECK (statut IN ('en_attente', 'en_preparation', 'servie', 'payee', 'annulee')),
+    total       INTEGER NOT NULL DEFAULT 0,                  -- total mémorisé : tri et filtre rapides
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS order_lines (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id      INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id    INTEGER NOT NULL REFERENCES products(id),
+    quantite      INTEGER NOT NULL CHECK (quantite > 0),
+    prix_unitaire INTEGER NOT NULL CHECK (prix_unitaire >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_customers_nom     ON customers (nom COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);
+CREATE INDEX IF NOT EXISTS idx_orders_created    ON orders (created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_statut     ON orders (statut);
+CREATE INDEX IF NOT EXISTS idx_orders_customer   ON orders (customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_user       ON orders (user_id);
+CREATE INDEX IF NOT EXISTS idx_lines_order       ON order_lines (order_id);

@@ -9,7 +9,8 @@ foreach (config('modules') as $key => $m) {
     $guard = fn (string $action) => new PermissionMiddleware($m['permissions'][$action]);
 
     if (empty($m['custom_index'])) {
-        Flight::route("GET $p", [$c, 'index'])->addMiddleware($guard('index'));
+        $list = isset($m['list_controller']) ? [new $m['list_controller'](), 'index'] : [$c, 'index'];
+        Flight::route("GET $p", $list)->addMiddleware($guard('index'));
     }
     Flight::route("GET $p/creer",                      [$c, 'create'])->addMiddleware($guard('create'));
     Flight::route("POST $p",                           [$c, 'store'])->addMiddleware($guard('store'));

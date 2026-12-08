@@ -10,16 +10,19 @@ return [
         'path' => '/clients', 'plural' => 'Clients',
         'new' => 'Nouveau client', 'detail' => 'Fiche client', 'edit' => 'Modifier le client',
         'permissions' => $all('customers.manage'),
+        'list_controller' => \App\Controllers\CustomerController::class,
     ],
     'produits' => [
         'path' => '/produits', 'plural' => 'Produits',
         'new' => 'Nouveau plat', 'detail' => 'Fiche produit', 'edit' => 'Modifier le produit',
         'permissions' => $all('products.manage'),
+        'list_controller' => \App\Controllers\CustomerController::class,
     ],
     'categories' => [
         'path' => '/categories', 'plural' => 'Catégories',
         'new' => 'Nouvelle catégorie', 'detail' => 'Fiche catégorie', 'edit' => 'Modifier la catégorie',
         'permissions' => $all('categories.manage'),
+        'list_controller' => \App\Controllers\CustomerController::class,
     ],
     'commandes' => [
         'path' => '/commandes', 'plural' => 'Commandes',
@@ -30,6 +33,7 @@ return [
             'edit' => 'orders.update',  'update' => 'orders.update',
             'destroy' => 'orders.delete',
         ],
+        'list_controller' => \App\Controllers\CustomerController::class,
     ],
     'utilisateurs' => [
         'path' => '/admin/utilisateurs', 'plural' => 'Utilisateurs',

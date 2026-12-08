@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Core\Database;
 use PDO;
+use App\Core\Listing;
 
 final class UserRepository
 {
@@ -68,5 +69,49 @@ final class UserRepository
             "UPDATE users SET role = :role, updated_at = datetime('now') WHERE id = :id"
         );
         $stmt->execute(['role' => $role, 'id' => $id]);
+    }
+
+        public function paginate(array $get): array
+    {
+        $where  = [];
+        $params = [];
+
+        $q = Listing::text($get, 'q');
+        if ($q !== '') {
+            $where[] = Listing::search([
+                'u.nom', 'u.prenom', "(u.prenom || ' ' || u.nom)", 'u.email',
+            ], $q, $params, 's', 'u.id');
+        }
+
+        $role = Listing::choice($get, 'role', ['admin', 'gestionnaire', 'utilisateur']);
+        if ($role !== '') {
+            $where[] = 'u.role = :role';
+            $params['role'] = $role;
+        }
+
+        $statut = Listing::choice($get, 'statut', ['actif', 'inactif', 'suspendu']);
+        if ($statut !== '') {
+            $where[] = 'u.statut = :statut';
+            $params['statut'] = $statut;
+        }
+
+        return Listing::run($this->db, [
+            'select'       => 'u.id, u.nom, u.prenom, u.email, u.role, u.statut, u.created_at',
+            'from'         => 'users u',
+            'where'        => $where,
+            'params'       => $params,
+            'sorts'        => [
+                'id'     => 'u.id',
+                'nom'    => 'u.nom COLLATE NOCASE',
+                'email'  => 'u.email',
+                'role'   => 'u.role',
+                'statut' => 'u.statut',
+                'date'   => 'u.created_at',
+            ],
+            'default_sort' => 'nom',
+            'default_dir'  => 'asc',
+            'tiebreak'     => 'u.id',
+            'filtered'     => $where !== [],
+        ], $get);
     }
 }

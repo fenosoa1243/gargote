@@ -7,6 +7,7 @@ return [
     'env'   => Env::get('APP_ENV', 'production'),
     'debug' => Env::get('APP_DEBUG', 'false') === 'true',
     'url'   => rtrim(Env::get('APP_URL', 'http://localhost:8000'), '/'),
+    'display_timezone' => Env::get('APP_TIMEZONE', 'Indian/Antananarivo'),
 
     'session' => [
         'lifetime' => (int) Env::get('SESSION_LIFETIME', '120'), // minutes d'inactivité

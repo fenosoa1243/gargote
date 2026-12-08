@@ -39,4 +39,10 @@ abstract class Controller
     {
         return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
     }
+
+        /** Paramètres d'URL sous forme de chaînes uniquement (les tableaux sont écartés). */
+    protected function query(): array
+    {
+        return array_filter($_GET, 'is_string');
+    }
 }
