@@ -6,12 +6,19 @@ use Throwable;
 
 final class Logger
 {
-    public static function error(Throwable $e): void
+    /** Journalise une erreur ; $ref (affichée à l'utilisateur) permet de la retrouver dans le journal. */
+    public static function error(Throwable $e, ?string $ref = null): void
     {
         self::write('app.log', sprintf(
-            "[%s] %s: %s in %s:%d\n%s\n\n",
-            gmdate('c'), get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString()
+            "[%s]%s %s: %s in %s:%d\n%s\n\n",
+            gmdate('c'), $ref !== null ? " ref=$ref" : '', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString()
         ));
+    }
+
+    /** Code court d'incident (6 caractères) à communiquer à l'administrateur. */
+    public static function reference(): string
+    {
+        return strtoupper(bin2hex(random_bytes(3)));
     }
 
     public static function write(string $file, string $content): void

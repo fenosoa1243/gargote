@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
 <body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<noscript><div class="noscript-note">JavaScript est désactivé : l'application reste utilisable, mais les aperçus de totaux et les demandes de confirmation sont indisponibles.</div></noscript>
 <div class="shell">
 
     <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
@@ -38,7 +40,7 @@
             </div>
         </header>
 
-        <main class="content">
+        <main class="content" id="contenu" tabindex="-1">
             <?php $crumbs = $breadcrumbs ?? []; ?>
             <?php if ($crumbs): ?>
                 <nav class="breadcrumb" aria-label="Fil d’Ariane">
@@ -57,11 +59,7 @@
                 </nav>
             <?php endif; ?>
 
-            <?php foreach (['success', 'error', 'info'] as $type): ?>
-                <?php if (!empty($flash[$type])): ?>
-                    <div class="alert alert-<?= $type ?>" role="alert"><?= e($flash[$type]) ?></div>
-                <?php endif; ?>
-            <?php endforeach; ?>
+            <?php partial('flash', ['flash' => $flash]); ?>
 
             <?= $content ?>
         </main>

@@ -15,16 +15,12 @@
     </aside>
 
     <section class="auth-panel">
-        <?php foreach (['success', 'error', 'info'] as $type): ?>
-            <?php if (!empty($flash[$type])): ?>
-                <div class="alert alert-<?= $type ?>" role="alert"><?= e($flash[$type]) ?></div>
-            <?php endif; ?>
-        <?php endforeach; ?>
+        <?php partial('flash', ['flash' => $flash]); ?>
 
-        <?php if (!empty($flash['dev'])): ?>
+        <?php if (!empty($flash['dev'][0])): ?>
             <div class="alert alert-dev">
                 <strong>Mode local :</strong> lien de réinitialisation (normalement envoyé par email) :<br>
-                <a href="<?= e($flash['dev']) ?>"><?= e($flash['dev']) ?></a>
+                <a href="<?= e($flash['dev'][0]) ?>"><?= e($flash['dev'][0]) ?></a>
             </div>
         <?php endif; ?>
 

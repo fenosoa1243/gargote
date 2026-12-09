@@ -12,7 +12,7 @@ final class View
         Session::start();
         self::$old    = Session::pull('old', []);
         self::$errors = Session::pull('errors', []);
-        $flash        = Session::pull('_flash', []);
+        $flash        = array_map(fn ($m) => array_values((array) $m), Session::pull('_flash', []));   // type => liste de messages
 
         extract($data, EXTR_SKIP);
 

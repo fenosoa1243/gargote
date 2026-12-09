@@ -30,8 +30,12 @@ final class Session
         $ttl  = (int) Config::get('app.session.lifetime', 120) * 60;
         $last = $_SESSION['_last_activity'] ?? null;
         if ($last !== null && (time() - $last) > $ttl) {
+            $wasLoggedIn = !empty($_SESSION['user_id']);
             $_SESSION = [];
             session_regenerate_id(true);
+            if ($wasLoggedIn) {   // on explique pourquoi l'utilisateur est renvoyé vers la connexion
+                $_SESSION['_flash']['info'] = ['Votre session a expiré après une période d\'inactivité. Veuillez vous reconnecter.'];
+            }
         }
         $_SESSION['_last_activity'] = time();
     }
@@ -59,11 +63,19 @@ final class Session
         unset($_SESSION[$key]);
     }
 
-    /** $type : success | error | info | dev */
+    /**
+     * $type : success | error | warning | info | dev.
+     * Plusieurs messages peuvent coexister (un même message n'est pas répété).
+     */
     public static function flash(string $type, string $message): void
     {
         self::start();
-        $_SESSION['_flash'][$type] = $message;
+        $list = $_SESSION['_flash'][$type] ?? [];
+        $list = is_array($list) ? $list : [$list];
+        if (!in_array($message, $list, true)) {
+            $list[] = $message;
+        }
+        $_SESSION['_flash'][$type] = $list;
     }
 
     public static function regenerate(): void

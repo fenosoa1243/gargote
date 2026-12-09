@@ -38,12 +38,14 @@ Flight::map('notFound', function (): void {
 
 // Erreur 500 : on journalise, on n'affiche jamais les détails en production
 Flight::map('error', function (Throwable $e): void {
-    Logger::error($e);
+    $ref = Logger::reference();
+    Logger::error($e, $ref);
     Flight::response()->status(500);
     http_response_code(500);
     View::render('errors/500', [
         'title'       => 'Erreur serveur',
         'breadcrumbs' => [['label' => 'Erreur serveur']],
         'details'     => config('app.debug') ? $e->getMessage() : null,
+        'reference'   => $ref,
     ], View::errorLayout());
 });
