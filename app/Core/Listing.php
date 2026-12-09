@@ -38,7 +38,7 @@ final class Listing
 
         $perPage = (int) ($get['per_page'] ?? 0);
         if (!in_array($perPage, self::PER_PAGE_OPTIONS, true)) {
-            $perPage = self::DEFAULT_PER_PAGE;
+            $perPage = self::preferredPerPage();
         }
         $page = max(1, (int) ($get['page'] ?? 1));
 
@@ -73,6 +73,20 @@ final class Listing
             'to'       => $offset + count($rows),
             'filtered' => (bool) ($cfg['filtered'] ?? false),
         ];
+    }
+
+    /** Taille de page choisie dans « Mes préférences » (sinon la valeur par défaut). */
+    private static function preferredPerPage(): int
+    {
+        if (PHP_SAPI === 'cli') {   // scripts de test : pas de session
+            return self::DEFAULT_PER_PAGE;
+        }
+        try {
+            $pref = (int) (Gate::user()['pref_per_page'] ?? 0);
+        } catch (\Throwable) {
+            $pref = 0;
+        }
+        return in_array($pref, self::PER_PAGE_OPTIONS, true) ? $pref : self::DEFAULT_PER_PAGE;
     }
 
     /** Texte nettoyé : chaîne, sans espaces autour, longueur limitée. */

@@ -24,6 +24,7 @@
         "test:forms-http": "php tests/forms_http_test.php",
         "test:orders-http": "php tests/orders_workflow_http_test.php",
         "test:trash": "php tests/trash_test.php",
-        "test:dashboard": "php tests/dashboard_test.php"
+        "test:dashboard": "php tests/dashboard_test.php",
+        "test:profile": "php tests/profile_test.php"
     }
 }

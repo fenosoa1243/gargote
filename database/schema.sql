@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
     statut     TEXT NOT NULL DEFAULT 'actif'
                CHECK (statut IN ('actif', 'inactif', 'suspendu')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    pref_per_page INTEGER CHECK (pref_per_page IS NULL OR pref_per_page IN (10, 25, 50, 100)),
+    pref_periode  TEXT CHECK (pref_periode IS NULL OR pref_periode IN ('today', '7j', '30j', 'mois', 'annee', 'tout'))
 );
 
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -61,9 +63,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_nom
 CREATE TABLE IF NOT EXISTS products (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     nom         TEXT NOT NULL,
+    description TEXT,
     category_id INTEGER NOT NULL REFERENCES categories(id),
     type        TEXT NOT NULL DEFAULT 'plat' CHECK (type IN ('plat', 'boisson')),
-    prix        INTEGER NOT NULL CHECK (prix >= 0),          -- en Ariary, sans décimales
+    prix        INTEGER NOT NULL CHECK (prix >= 0),
     disponible  INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
@@ -72,11 +75,11 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE TABLE IF NOT EXISTS orders (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,  -- NULL = client de passage
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     user_id     INTEGER NOT NULL REFERENCES users(id),
     statut      TEXT NOT NULL DEFAULT 'en_attente'
-                CHECK (statut IN ('en_attente', 'en_preparation', 'servie', 'payee', 'annulee')),
-    total       INTEGER NOT NULL DEFAULT 0,                  -- total mémorisé : tri et filtre rapides
+                CHECK (statut IN ('en_attente', 'en_preparation', 'prete', 'terminee', 'annulee')),
+    total       INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
     deleted_at  TEXT
@@ -97,3 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_statut     ON orders (statut);
 CREATE INDEX IF NOT EXISTS idx_orders_customer   ON orders (customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user       ON orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_lines_order       ON order_lines (order_id);
+CREATE INDEX IF NOT EXISTS idx_lines_product     ON order_lines (product_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_nom_cat
+    ON products (nom COLLATE NOCASE, category_id) WHERE deleted_at IS NULL;

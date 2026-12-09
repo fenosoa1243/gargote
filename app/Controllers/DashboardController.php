@@ -9,7 +9,8 @@ final class DashboardController extends Controller
 {
     public function index(): void
     {
-        $key  = DashboardService::normalize($this->query()['periode'] ?? null);
+        $pref = \App\Core\Gate::user()['pref_periode'] ?? null;   // « Mes préférences »
+        $key  = DashboardService::normalize($this->query()['periode'] ?? $pref);
         $data = (new DashboardService())->build($key);
 
         View::render('dashboard/index', $data + [
