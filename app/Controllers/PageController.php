@@ -6,11 +6,6 @@ use App\Core\View;
 
 final class PageController extends Controller
 {
-    public function dashboard(): void
-    {
-        $this->page('Tableau de bord', "Les statistiques et graphiques seront développés à l'étape 8.");
-    }
-
     public function profil(): void
     {
         $this->page('Mon profil', "Les informations personnelles et le changement de mot de passe seront développés à l'étape 9.");

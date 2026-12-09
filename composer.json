@@ -17,6 +17,13 @@
         "test": "php tests/authorization_test.php",
         "test:navigation": "php tests/navigation_test.php",
         "seed:demo": "php database/seed_demo.php",
-        "test:lists": "php tests/lists_test.php"
+        "test:lists": "php tests/lists_test.php",
+        "test:details": "php tests/details_test.php",
+        "test:details-http": "php tests/details_http_test.php",
+        "test:forms": "php tests/forms_test.php",
+        "test:forms-http": "php tests/forms_http_test.php",
+        "test:orders-http": "php tests/orders_workflow_http_test.php",
+        "test:trash": "php tests/trash_test.php",
+        "test:dashboard": "php tests/dashboard_test.php"
     }
 }
