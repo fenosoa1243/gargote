@@ -214,3 +214,9 @@ function fmt_date(?string $utc, bool $withTime = false): string
         return $utc;
     }
 }
+if (!function_exists('full_name')) {
+    function full_name(?string $prenom, ?string $nom): string
+    {
+        return trim(($prenom ?? '') . ' ' . ($nom ?? ''));
+    }
+}
