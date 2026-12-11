@@ -9,6 +9,9 @@ return [
     'url'   => rtrim(Env::get('APP_URL', 'http://localhost:8000'), '/'),
     'display_timezone' => Env::get('APP_TIMEZONE', 'Indian/Antananarivo'),
 
+    // Une commande ouverte (en attente, en préparation, prête) depuis plus de N heures est « en retard »
+    'late_order_hours' => (int) Env::get('LATE_ORDER_HOURS', '24'),
+
     'session' => [
         'lifetime' => (int) Env::get('SESSION_LIFETIME', '120'), // minutes d'inactivité
     ],

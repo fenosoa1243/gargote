@@ -31,6 +31,17 @@
                 <?php endif; ?>
             </dd>
         </div>
+        <div><dt>Stock</dt><dd>
+            <?php if ($product['stock'] === null): ?>
+                <span class="muted">Non suivi</span>
+            <?php elseif ((int) $product['stock'] === 0): ?>
+                <span class="stock-out">0 : rupture de stock</span>
+            <?php elseif ((int) $product['stock'] <= (int) $product['seuil_alerte']): ?>
+                <span class="stock-low"><?= (int) $product['stock'] ?> : stock bas</span> <span class="muted small">(seuil d'alerte : <?= (int) $product['seuil_alerte'] ?>)</span>
+            <?php else: ?>
+                <?= (int) $product['stock'] ?> <span class="muted small">(seuil d'alerte : <?= (int) $product['seuil_alerte'] ?>)</span>
+            <?php endif; ?>
+        </dd></div>
         <div><dt>Créé le</dt><dd><?= e(fmt_date($product['created_at'])) ?></dd></div>
         <div><dt>Modifié le</dt><dd><?= e(fmt_date($product['updated_at'])) ?></dd></div>
     </dl>
@@ -48,7 +59,7 @@
 </div>
 
 <?php if (module_can('produits', 'destroy')): ?>
-    <form method="post" action="/produits/<?= $pid ?>/supprimer" data-confirm="Supprimer ce produit ?" class="danger-zone">
+    <form method="post" action="/produits/<?= $pid ?>/supprimer" data-confirm="Ce produit sera déplacé dans la corbeille. Les anciennes commandes gardent son prix historique et vous pourrez le restaurer." data-confirm-title="Supprimer ce produit ?" data-confirm-ok="Supprimer" class="danger-zone">
         <?= csrf_field() ?>
         <button type="submit" class="btn btn-danger btn-sm">Supprimer ce produit</button>
     </form>

@@ -8,6 +8,7 @@ use App\Core\Session;
 use App\Core\View;
 
 Env::load(BASE_PATH . '/.env');
+require_once BASE_PATH . '/app/helpers_i18n.php';
 
 date_default_timezone_set('UTC'); // toutes les dates sont stockées en UTC
 
@@ -38,12 +39,14 @@ Flight::map('notFound', function (): void {
 
 // Erreur 500 : on journalise, on n'affiche jamais les détails en production
 Flight::map('error', function (Throwable $e): void {
-    Logger::error($e);
+    $ref = Logger::reference();
+    Logger::error($e, $ref);
     Flight::response()->status(500);
     http_response_code(500);
     View::render('errors/500', [
         'title'       => 'Erreur serveur',
         'breadcrumbs' => [['label' => 'Erreur serveur']],
         'details'     => config('app.debug') ? $e->getMessage() : null,
+        'reference'   => $ref,
     ], View::errorLayout());
 });

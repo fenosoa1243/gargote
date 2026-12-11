@@ -12,7 +12,8 @@ $qtyErr = field_error("lines.$i.quantite");
                         <?php $unavailable = (int) $p['disponible'] !== 1; ?>
                         <?php if ($unavailable && !in_array((int) $p['id'], $keepIds, true)) { continue; } ?>
                         <option value="<?= (int) $p['id'] ?>" data-price="<?= (int) $p['prix'] ?>"<?= (string) $p['id'] === (string) $pid ? ' selected' : '' ?>>
-                            <?= e($p['nom'] . ' — ' . ariary($p['prix']) . ($unavailable ? ' (indisponible)' : '')) ?>
+                            <?= e($p['nom'] . ' — ' . ariary($p['prix']) . ($unavailable ? ' (indisponible)' : '')
+                                . ($p['stock'] !== null ? ' · stock : ' . (int) $p['stock'] : '')) ?>
                         </option>
                     <?php endforeach; ?>
                 </optgroup>

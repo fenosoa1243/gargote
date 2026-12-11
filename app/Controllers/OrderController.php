@@ -10,7 +10,9 @@ use App\Core\Session;
 use App\Repositories\CustomerRepository;
 use App\Repositories\ProductRepository;
 use App\Models\Order;
+use App\Services\NotificationService;
 use App\Services\OrderService;
+use App\Services\StockException;
 
 final class OrderController extends Controller
 {
@@ -60,7 +62,12 @@ final class OrderController extends Controller
             $this->invalid('/commandes/creer', $result['errors'], $result['old']);
         }
 
-        $id = (new OrderRepository())->create($result['data'], (int) Gate::user()['id']);
+        try {
+            $id = (new OrderRepository())->create($result['data'], (int) Gate::user()['id']);
+        } catch (StockException $e) {   // stock épuisé entre l'affichage du formulaire et l'enregistrement
+            $this->invalid('/commandes/creer', ['lines' => $e->getMessage()], $result['old']);
+        }
+        (new NotificationService())->checkLowStock(array_column($result['data']['lines'], 'product_id'));
 
         Session::flash('success', sprintf('Commande n° %d enregistrée : %s.', $id, ariary($result['data']['total'])));
         Response::redirect("/commandes/$id");
@@ -92,26 +99,47 @@ final class OrderController extends Controller
                 Session::flash('error', 'Cette commande a été modifiée entre-temps : rien n\'a été enregistré.');
                 Response::redirect("/commandes/$id");
             }
+            (new NotificationService())->orderStatusChanged($id, $r['statut'], (int) Gate::user()['id']);
+            if ($r['statut'] === 'annulee') {   // le stock est revenu en rayon
+                (new NotificationService())->checkLowStock(array_column($repo->lines($id), 'product_id'));
+            }
             Session::flash('success', sprintf('Commande n° %d : statut « %s ».', $id, Order::STATUTS[$r['statut']]));
             Response::redirect("/commandes/$id");
         }
 
-        $kept   = $this->keptPrices($repo->lines($id));
+        $oldLines = $repo->lines($id);
+        $kept     = $this->keptPrices($oldLines);
+        $held     = [];   // quantités déjà réservées dans le stock par cette commande
+        foreach ($oldLines as $l) {
+            if ((int) $l['stock_applied'] === 1) {
+                $held[(int) $l['product_id']] = ($held[(int) $l['product_id']] ?? 0) + (int) $l['quantite'];
+            }
+        }
         $in     = $this->begin("/commandes/$id/modifier", "/commandes/$id", ['customer_id', 'statut']);
         $result = (new OrderService())->build(
             $in, $_POST['lines'] ?? [], true, $kept,
             $order['customer_id'] !== null ? (int) $order['customer_id'] : null,
-            $current
+            $current, $held
         );
 
         if ($result['errors']) {
             $this->invalid("/commandes/$id/modifier", $result['errors'], $result['old']);
         }
 
-        if (!$repo->update($id, $result['data'], $current)) {
+        try {
+            $saved = $repo->update($id, $result['data'], $current);
+        } catch (StockException $e) {
+            $this->invalid("/commandes/$id/modifier", ['lines' => $e->getMessage()], $result['old']);
+        }
+        if (!$saved) {
             Session::flash('error', 'Cette commande a été modifiée entre-temps : rien n\'a été enregistré.');
             Response::redirect("/commandes/$id");
         }
+        $notify = new NotificationService();
+        if ($result['data']['statut'] !== $current) {
+            $notify->orderStatusChanged($id, $result['data']['statut'], (int) Gate::user()['id']);
+        }
+        $notify->checkLowStock(array_merge(array_column($oldLines, 'product_id'), array_column($result['data']['lines'], 'product_id')));
         Session::flash('success', sprintf('Commande n° %d modifiée : %s.', $id, ariary($result['data']['total'])));
         Response::redirect("/commandes/$id");
     }

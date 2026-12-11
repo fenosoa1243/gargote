@@ -26,6 +26,7 @@ return [
 
     'dashboard.view'    => [G, A],
     'trash.manage'      => [G, A],
+    'notifications.view' => [U, G, A],
 
     'users.manage'      => [A],
     'roles.manage'      => [A],

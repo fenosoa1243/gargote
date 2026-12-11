@@ -38,6 +38,15 @@ final class ProductRepository
             $params['type'] = $type;
         }
 
+        $stock = Listing::choice($get, 'stock', ['bas', 'rupture', 'suivi']);
+        if ($stock === 'bas') {
+            $where[] = 'p.stock IS NOT NULL AND p.stock <= p.seuil_alerte';
+        } elseif ($stock === 'rupture') {
+            $where[] = 'p.stock = 0';
+        } elseif ($stock === 'suivi') {
+            $where[] = 'p.stock IS NOT NULL';
+        }
+
         $dispo = Listing::choice($get, 'dispo', ['oui', 'non']);
         if ($dispo !== '') {
             $where[] = 'p.disponible = :dispo';
@@ -45,7 +54,7 @@ final class ProductRepository
         }
 
         return Listing::run($this->db, [
-            'select'       => 'p.id, p.nom, p.type, p.prix, p.disponible, p.category_id, c.nom AS categorie',
+            'select'       => 'p.id, p.nom, p.type, p.prix, p.disponible, p.category_id, p.stock, p.seuil_alerte, c.nom AS categorie',
             'from'         => 'products p LEFT JOIN categories c ON c.id = p.category_id',
             'where'        => $where,
             'params'       => $params,
@@ -56,6 +65,7 @@ final class ProductRepository
                 'type'      => 'p.type',
                 'prix'      => 'p.prix',
                 'dispo'     => 'p.disponible',
+                'stock'     => 'COALESCE(p.stock, 999999999)',   // les produits sans suivi en dernier
             ],
             'default_sort' => 'nom',
             'default_dir'  => 'asc',
@@ -67,7 +77,7 @@ final class ProductRepository
         public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT p.id, p.nom, p.description, p.type, p.prix, p.disponible, p.category_id,
+            'SELECT p.id, p.nom, p.description, p.type, p.prix, p.disponible, p.category_id, p.stock, p.seuil_alerte,
                     p.created_at, p.updated_at,
                     c.nom AS categorie, c.deleted_at AS categorie_supprimee
              FROM products p LEFT JOIN categories c ON c.id = p.category_id
@@ -112,11 +122,12 @@ final class ProductRepository
     public function create(array $d): int
     {
         $this->db->prepare(
-            'INSERT INTO products (nom, description, category_id, type, prix, disponible)
-             VALUES (:nom, :d, :c, :t, :p, :dispo)'
+            'INSERT INTO products (nom, description, category_id, type, prix, disponible, stock, seuil_alerte)
+             VALUES (:nom, :d, :c, :t, :p, :dispo, :stock, :seuil)'
         )->execute([
             'nom' => $d['nom'], 'd' => $d['description'], 'c' => $d['category_id'],
             't' => $d['type'], 'p' => $d['prix'], 'dispo' => $d['disponible'],
+            'stock' => $d['stock'] ?? null, 'seuil' => $d['seuil_alerte'] ?? 5,
         ]);
         return (int) $this->db->lastInsertId();
     }
@@ -125,11 +136,12 @@ final class ProductRepository
     {
         $this->db->prepare(
             "UPDATE products SET nom = :nom, description = :d, category_id = :c, type = :t,
-                    prix = :p, disponible = :dispo, updated_at = datetime('now')
+                    prix = :p, disponible = :dispo, stock = :stock, seuil_alerte = :seuil, updated_at = datetime('now')
              WHERE id = :id AND deleted_at IS NULL"
         )->execute([
             'nom' => $d['nom'], 'd' => $d['description'], 'c' => $d['category_id'],
-            't' => $d['type'], 'p' => $d['prix'], 'dispo' => $d['disponible'], 'id' => $id,
+            't' => $d['type'], 'p' => $d['prix'], 'dispo' => $d['disponible'],
+            'stock' => $d['stock'] ?? null, 'seuil' => $d['seuil_alerte'] ?? 5, 'id' => $id,
         ]);
     }
 
@@ -141,7 +153,7 @@ final class ProductRepository
             return [];
         }
         $ph = implode(',', array_fill(0, count($ids), '?'));
-        $st = $this->db->prepare("SELECT id, nom, prix, disponible, deleted_at FROM products WHERE id IN ($ph)");
+        $st = $this->db->prepare("SELECT id, nom, prix, disponible, deleted_at, stock FROM products WHERE id IN ($ph)");
         $st->execute($ids);
 
         $map = [];
@@ -155,7 +167,7 @@ final class ProductRepository
     public function catalogue(): array
     {
         return $this->db->query(
-            'SELECT p.id, p.nom, p.prix, p.disponible, c.nom AS categorie
+            'SELECT p.id, p.nom, p.prix, p.disponible, p.stock, p.seuil_alerte, c.nom AS categorie
              FROM products p LEFT JOIN categories c ON c.id = p.category_id
              WHERE p.deleted_at IS NULL
              ORDER BY c.nom COLLATE NOCASE, p.nom COLLATE NOCASE'

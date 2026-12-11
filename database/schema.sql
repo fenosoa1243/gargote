@@ -11,7 +11,12 @@ CREATE TABLE IF NOT EXISTS users (
     statut     TEXT NOT NULL DEFAULT 'actif'
                CHECK (statut IN ('actif', 'inactif', 'suspendu')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    pref_per_page INTEGER CHECK (pref_per_page IS NULL OR pref_per_page IN (10, 25, 50, 100)),
+    pref_periode  TEXT CHECK (pref_periode IS NULL OR pref_periode IN ('today', '7j', '30j', 'mois', 'annee', 'tout')),
+    pref_langue   TEXT CHECK (pref_langue IS NULL OR pref_langue IN ('fr', 'en')),
+    notif_commandes INTEGER NOT NULL DEFAULT 1 CHECK (notif_commandes IN (0, 1)),
+    notif_stock     INTEGER NOT NULL DEFAULT 1 CHECK (notif_stock IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -68,7 +73,9 @@ CREATE TABLE IF NOT EXISTS products (
     disponible  INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
-    deleted_at  TEXT
+    deleted_at  TEXT,
+    stock         INTEGER CHECK (stock IS NULL OR stock >= 0),          -- NULL = stock non suivi
+    seuil_alerte  INTEGER NOT NULL DEFAULT 5 CHECK (seuil_alerte >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -88,8 +95,22 @@ CREATE TABLE IF NOT EXISTS order_lines (
     order_id      INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     product_id    INTEGER NOT NULL REFERENCES products(id),
     quantite      INTEGER NOT NULL CHECK (quantite > 0),
-    prix_unitaire INTEGER NOT NULL CHECK (prix_unitaire >= 0)
+    prix_unitaire INTEGER NOT NULL CHECK (prix_unitaire >= 0),
+    stock_applied INTEGER NOT NULL DEFAULT 0 CHECK (stock_applied IN (0, 1))   -- 1 = stock décompté pour cette ligne
 );
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    type       TEXT NOT NULL CHECK (type IN ('order_status', 'low_stock')),
+    data       TEXT NOT NULL DEFAULT '{}',
+    url        TEXT,
+    ref        TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    read_at    TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, read_at, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_customers_nom     ON customers (nom COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);

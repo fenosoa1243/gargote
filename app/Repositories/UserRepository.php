@@ -54,7 +54,37 @@ final class UserRepository
         $stmt->execute(['password' => $hash, 'id' => $id]);
     }
 
-        /** Liste des comptes, sans le mot de passe. */
+        public function updateProfile(int $id, string $nom, string $prenom, string $email): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE users SET nom = :nom, prenom = :prenom, email = :email, updated_at = datetime('now') WHERE id = :id"
+        );
+        $stmt->execute(['nom' => $nom, 'prenom' => $prenom, 'email' => strtolower($email), 'id' => $id]);
+    }
+
+    public function updatePreferences(int $id, ?int $perPage, ?string $periode, ?string $langue, int $notifCommandes, int $notifStock): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE users SET pref_per_page = :pp, pref_periode = :pe, pref_langue = :lg,
+                    notif_commandes = :nc, notif_stock = :ns, updated_at = datetime('now')
+             WHERE id = :id"
+        );
+        $stmt->execute(['pp' => $perPage, 'pe' => $periode, 'lg' => $langue, 'nc' => $notifCommandes, 'ns' => $notifStock, 'id' => $id]);
+    }
+
+    /** Activité d'un employé : commandes saisies (hors corbeille) et ventes terminées. */
+    public function orderStats(int $id): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS nb, MAX(created_at) AS derniere,
+                    COALESCE(SUM(CASE WHEN statut = 'terminee' THEN total END), 0) AS ventes
+             FROM orders WHERE user_id = :id AND deleted_at IS NULL"
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch();
+    }
+
+    /** Liste des comptes, sans le mot de passe. */
     public function all(): array
     {
         return $this->db->query(

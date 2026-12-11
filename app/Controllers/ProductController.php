@@ -8,6 +8,7 @@ use App\Repositories\ProductRepository;
 use App\Core\Response;
 use App\Core\Session;
 use App\Services\FormValidator;
+use App\Services\NotificationService;
 use PDOException;
 
 final class ProductController extends Controller
@@ -42,7 +43,7 @@ final class ProductController extends Controller
         ], 'layouts/app');
     }
 
-        private const FIELDS = ['nom', 'description', 'category_id', 'type', 'prix', 'disponible'];
+        private const FIELDS = ['nom', 'description', 'category_id', 'type', 'prix', 'disponible', 'stock', 'seuil_alerte'];
     private const DUP    = 'Un produit portant ce nom existe déjà dans cette catégorie.';
 
     public function create(): void
@@ -70,6 +71,7 @@ final class ProductController extends Controller
             throw $e;
         }
 
+        (new NotificationService())->checkLowStock([$id]);
         Session::flash('success', sprintf('« %s » a été ajouté au catalogue.', $r['data']['nom']));
         Response::redirect("/produits/$id");
     }
@@ -102,6 +104,7 @@ final class ProductController extends Controller
             throw $e;
         }
 
+        (new NotificationService())->checkLowStock([$id]);
         Session::flash('success', sprintf('« %s » a été modifié.', $r['data']['nom']));
         Response::redirect("/produits/$id");
     }

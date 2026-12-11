@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Core\Database;
 use App\Core\Listing;
 use App\Models\Order;
+use App\Services\StockException;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -115,7 +116,7 @@ final class OrderRepository
     public function lines(int $orderId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT l.id, l.product_id, l.quantite, l.prix_unitaire,
+            'SELECT l.id, l.product_id, l.quantite, l.prix_unitaire, l.stock_applied,
                     l.quantite * l.prix_unitaire AS sous_total,
                     p.nom AS produit, p.deleted_at AS produit_supprime, c.nom AS categorie
              FROM order_lines l
@@ -138,6 +139,7 @@ final class OrderRepository
             $id = (int) $this->db->lastInsertId();
 
             $this->insertLines($id, $d['lines']);
+            $this->consumeStock($id);
             $this->refreshTotal($id);
             return $id;
         });
@@ -158,8 +160,12 @@ final class OrderRepository
                 return false;
             }
 
+            $this->restoreStock($id);   // on rend d'abord le stock des anciennes lignes
             $this->db->prepare('DELETE FROM order_lines WHERE order_id = :id')->execute(['id' => $id]);
             $this->insertLines($id, $d['lines']);
+            if ($d['statut'] !== 'annulee') {   // une commande annulée ne réserve plus rien
+                $this->consumeStock($id);
+            }
             $this->refreshTotal($id);
             return true;
         });
@@ -168,12 +174,63 @@ final class OrderRepository
     /** Changement de statut seul (lignes et prix intacts). Faux si le statut a changé entre-temps. */
     public function updateStatus(int $id, string $from, string $to): bool
     {
-        $st = $this->db->prepare(
-            "UPDATE orders SET statut = :to, updated_at = datetime('now')
-             WHERE id = :id AND deleted_at IS NULL AND statut = :from"
+        return $this->atomic(function () use ($id, $from, $to): bool {
+            $st = $this->db->prepare(
+                "UPDATE orders SET statut = :to, updated_at = datetime('now')
+                 WHERE id = :id AND deleted_at IS NULL AND statut = :from"
+            );
+            $st->execute(['to' => $to, 'id' => $id, 'from' => $from]);
+            if ($st->rowCount() !== 1) {
+                return false;
+            }
+            if ($to === 'annulee') {   // annulation : le stock réservé revient en rayon
+                $this->restoreStock($id);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Décompte le stock des produits suivis pour les lignes de la commande (dans la transaction en cours).
+     * Chaque ligne décomptée est marquée stock_applied = 1 : seules ces lignes seront rendues à l'annulation.
+     * @throws StockException si le stock est insuffisant (la transaction est alors annulée)
+     */
+    private function consumeStock(int $orderId): void
+    {
+        $lines = $this->db->prepare('SELECT id, product_id, quantite FROM order_lines WHERE order_id = :o');
+        $lines->execute(['o' => $orderId]);
+        $take = $this->db->prepare(
+            "UPDATE products SET stock = stock - :q, updated_at = datetime('now')
+             WHERE id = :p AND stock IS NOT NULL AND stock >= :q"
         );
-        $st->execute(['to' => $to, 'id' => $id, 'from' => $from]);
-        return $st->rowCount() === 1;
+        $mark = $this->db->prepare('UPDATE order_lines SET stock_applied = 1 WHERE id = :id');
+        $info = $this->db->prepare('SELECT nom, stock FROM products WHERE id = :p');
+
+        foreach ($lines->fetchAll() as $l) {
+            $take->execute(['q' => (int) $l['quantite'], 'p' => (int) $l['product_id']]);
+            if ($take->rowCount() === 1) {
+                $mark->execute(['id' => $l['id']]);
+                continue;
+            }
+            $info->execute(['p' => (int) $l['product_id']]);
+            $p = $info->fetch();
+            if ($p && $p['stock'] !== null) {   // suivi mais insuffisant (un produit non suivi passe sans décompte)
+                throw new StockException((string) $p['nom'], (int) $p['stock']);
+            }
+        }
+    }
+
+    /** Remet en stock les lignes qui avaient été décomptées (stock_applied = 1). */
+    private function restoreStock(int $orderId): void
+    {
+        $this->db->prepare(
+            "UPDATE products SET stock = stock + COALESCE(
+                 (SELECT SUM(l.quantite) FROM order_lines l
+                  WHERE l.order_id = :o AND l.product_id = products.id AND l.stock_applied = 1), 0),
+                 updated_at = datetime('now')
+             WHERE stock IS NOT NULL
+               AND id IN (SELECT product_id FROM order_lines WHERE order_id = :o2 AND stock_applied = 1)"
+        )->execute(['o' => $orderId, 'o2' => $orderId]);
     }
 
     private function insertLines(int $orderId, array $lines): void

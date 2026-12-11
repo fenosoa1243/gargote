@@ -25,9 +25,10 @@ final class OrderService
      * @param mixed  $rawLines          $_POST['lines'] : seuls product_id et quantite sont lus
      * @param array  $keptPrices        product_id => prix déjà enregistré dans la commande (modification)
      * @param ?int   $currentCustomerId client actuel de la commande (modification)
+     * @param array  $heldQty           product_id => quantité déjà réservée par cette commande (modification)
      * @return array{data:array,errors:array,old:array}
      */
-    public function build(array $input, mixed $rawLines, bool $isEdit, array $keptPrices = [], ?int $currentCustomerId = null, ?string $currentStatut = null): array
+    public function build(array $input, mixed $rawLines, bool $isEdit, array $keptPrices = [], ?int $currentCustomerId = null, ?string $currentStatut = null, array $heldQty = []): array
     {
         $errors = [];
         $str    = fn (mixed $v): string => is_string($v) ? trim($v) : '';
@@ -149,6 +150,25 @@ final class OrderService
                 // Jamais un prix venu du navigateur : prix d'origine de la commande, sinon prix du catalogue
                 'prix_unitaire' => (int) ($keptPrices[$pid] ?? $p['prix']),
             ];
+        }
+
+        // --- Stock : un produit suivi ne peut pas être commandé au-delà de ce qui reste ---
+        // (en modification, la quantité déjà réservée par cette commande redevient disponible)
+        if ($statut !== 'annulee') {
+            $short = [];
+            foreach ($merged as $pid => $l) {
+                $stock = $found[$pid]['stock'] ?? null;
+                if ($stock === null) {
+                    continue;   // stock non suivi
+                }
+                $available = (int) $stock + (int) ($heldQty[$pid] ?? 0);
+                if ($l['quantite'] > $available) {
+                    $short[] = sprintf('« %s » : %d demandé(s), %d disponible(s)', $found[$pid]['nom'], $l['quantite'], max(0, $available));
+                }
+            }
+            if ($short) {
+                $errors['lines'] = 'Stock insuffisant pour ' . implode(' ; ', $short) . '.';
+            }
         }
 
         if (count($merged) > self::MAX_LINES) {

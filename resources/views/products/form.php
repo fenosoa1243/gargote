@@ -31,6 +31,17 @@ $dispo  = old('disponible', (string) ($product['disponible'] ?? 1)) === '1';
             'hint' => 'Nombre entier, sans décimales (exemple : 7500).',
         ]) ?>
 
+ <div class="row">
+            <?= input_field('stock', 'Stock (quantité en réserve)', old('stock', isset($product['stock']) ? (string) $product['stock'] : ''), [
+                'type' => 'number', 'min' => 0, 'max' => 999999, 'step' => 1, 'inputmode' => 'numeric',
+                'hint' => 'Laissez vide si vous ne suivez pas le stock de ce produit. Sinon, il diminue à chaque commande et remonte si elle est annulée.',
+            ]) ?>
+            <?= input_field('seuil_alerte', "Seuil d'alerte", old('seuil_alerte', (string) ($product['seuil_alerte'] ?? 5)), [
+                'type' => 'number', 'min' => 0, 'max' => 999999, 'step' => 1, 'inputmode' => 'numeric',
+                'hint' => 'Une alerte « stock bas » apparaît quand le stock atteint ce nombre.',
+            ]) ?>
+        </div>
+
         <div class="field">
             <label class="check">
                 <input type="checkbox" name="disponible" value="1"<?= $dispo ? ' checked' : '' ?>>

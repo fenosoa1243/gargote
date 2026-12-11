@@ -158,14 +158,36 @@ final class FormValidator
             }
         }
 
+        // Stock : vide = non suivi ; sinon entier >= 0. Seuil d'alerte : entier >= 0 (5 par défaut).
+        $stockRaw = is_string($in['stock'] ?? null) ? preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $in['stock']) : '';
+        $stock    = null;
+        if ($stockRaw !== '' && $stockRaw !== null) {
+            if (!ctype_digit($stockRaw) || strlen($stockRaw) > 6) {
+                $e['stock'] = 'Le stock doit être un nombre entier positif ou nul (999 999 maximum), ou rester vide si non suivi.';
+            } else {
+                $stock = (int) $stockRaw;
+            }
+        }
+        $seuilRaw = is_string($in['seuil_alerte'] ?? null) ? preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $in['seuil_alerte']) : '';
+        $seuil    = 5;
+        if ($seuilRaw !== '' && $seuilRaw !== null) {
+            if (!ctype_digit($seuilRaw) || strlen($seuilRaw) > 6) {
+                $e['seuil_alerte'] = "Le seuil d'alerte doit être un nombre entier positif ou nul (999 999 maximum).";
+            } else {
+                $seuil = (int) $seuilRaw;
+            }
+        }
+
         return [
             'data' => [
-                'nom'         => $nom,
-                'description' => $desc === '' ? null : $desc,
-                'category_id' => $catId,
-                'type'        => $type,
-                'prix'        => $price,
-                'disponible'  => ($in['disponible'] ?? '') === '1' ? 1 : 0,
+                'nom'          => $nom,
+                'description'  => $desc === '' ? null : $desc,
+                'category_id'  => $catId,
+                'type'         => $type,
+                'prix'         => $price,
+                'disponible'   => ($in['disponible'] ?? '') === '1' ? 1 : 0,
+                'stock'        => $stock,
+                'seuil_alerte' => $seuil,
             ],
             'errors' => $e,
         ];

@@ -15,6 +15,7 @@
         <?= filter_select('categorie', 'Catégorie', $categories, 'Toutes') ?>
         <?= filter_select('type', 'Type', ['plat' => 'Plat', 'boisson' => 'Boisson']) ?>
         <?= filter_select('dispo', 'Disponibilité', ['oui' => 'Disponible', 'non' => 'Indisponible'], 'Toutes') ?>
+        <?= filter_select('stock', 'Stock', ['bas' => 'Stock bas', 'rupture' => 'Rupture', 'suivi' => 'Stock suivi'], 'Tous') ?>
         <?= per_page_select($list) ?>
         <?= list_hidden($list) ?>
         <button type="submit" class="btn btn-primary btn-sm">Rechercher</button>
@@ -37,6 +38,7 @@
                     <?= sort_header('categorie', 'Catégorie', $list) ?>
                     <?= sort_header('type', 'Type', $list) ?>
                     <?= sort_header('prix', 'Prix (Ar)', $list, 'num') ?>
+                    <?= sort_header('stock', 'Stock', $list, 'num') ?>
                     <?= sort_header('dispo', 'Disponibilité', $list) ?>
                     <th scope="col" class="col-actions">Actions</th>
                 </tr>
@@ -49,6 +51,17 @@
                         <td><?= e($p['categorie'] ?? '—') ?></td>
                         <td><?= $p['type'] === 'boisson' ? 'Boisson' : 'Plat' ?></td>
                         <td class="num"><?= e(ariary($p['prix'])) ?></td>
+                        <td class="num">
+                            <?php if ($p['stock'] === null): ?>
+                                <span class="muted" title="Stock non suivi">—</span>
+                            <?php elseif ((int) $p['stock'] === 0): ?>
+                                <span class="stock-out">0 · rupture</span>
+                            <?php elseif ((int) $p['stock'] <= (int) $p['seuil_alerte']): ?>
+                                <span class="stock-low"><?= (int) $p['stock'] ?> · bas</span>
+                            <?php else: ?>
+                                <?= (int) $p['stock'] ?>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php if ((int) $p['disponible'] === 1): ?>
                                 <span class="status status-ok">Disponible</span>
